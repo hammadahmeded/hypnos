@@ -1,4 +1,4 @@
-package com.example.final_project
+package com.hj.hypnos
 
 import android.content.BroadcastReceiver
 import android.content.Context

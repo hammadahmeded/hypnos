@@ -1,4 +1,4 @@
-package com.example.final_project
+package com.hj.hypnos
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -94,9 +94,27 @@ class NightModeReceiver : BroadcastReceiver() {
                 AlarmService.start(context)
             }
 
+            NightModeScheduler.ACTION_EXAM_AUTO_SWITCH -> {
+                val examTitle = intent.getStringExtra(NightModeScheduler.EXTRA_CLASS_TITLE) ?: "Exam"
+                val examTime = intent.getStringExtra(NightModeScheduler.EXTRA_CLASS_ROOM) ?: ""
+                val examDate = intent.getStringExtra(NightModeScheduler.EXTRA_EXAM_DATE) ?: ""
+                if (examDate.isNotBlank()) {
+                    NightModeStorage.setLastAutoSwitchExamDate(context, examDate)
+                }
+                NightModeStorage.setPendingExamProfileSwitch(context, true)
+                NightModeStorage.setExamsProfileActive(context, true)
+                NightModeScheduler.rescheduleClasses(context)
+                if (NightModeStorage.isAutoLinkFirstClass(context)) {
+                    NightModeScheduler.rescheduleAll(context)
+                }
+                HypnosWidgetProvider.updateAll(context)
+                NightModeNotifications.showExamAutoSwitchNotification(context, examTitle, examTime)
+            }
+
             Intent.ACTION_BOOT_COMPLETED -> {
                 NightModeScheduler.rescheduleAll(context)
                 NightModeScheduler.rescheduleClasses(context)
+                NightModeScheduler.scheduleExamAutoSwitch(context)
                 HypnosWidgetProvider.updateAll(context)
             }
         }

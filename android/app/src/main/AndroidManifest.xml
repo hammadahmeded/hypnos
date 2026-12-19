@@ -75,13 +75,37 @@
         <receiver
             android:name=".HypnosWidgetProvider"
             android:exported="true"
-            android:label="Hypnos Schedule">
+            android:label="Hypnos Schedule (4x1)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/hypnos_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".HypnosCompactWidgetProvider"
+            android:exported="true"
+            android:label="Hypnos Compact (2x2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hypnos_widget_compact_info" />
+        </receiver>
+
+        <receiver
+            android:name=".HypnosTimelineWidgetProvider"
+            android:exported="true"
+            android:label="Hypnos Today Timeline (4x2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hypnos_widget_timeline_info" />
         </receiver>
 
         <meta-data

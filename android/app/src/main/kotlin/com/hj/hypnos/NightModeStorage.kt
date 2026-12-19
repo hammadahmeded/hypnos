@@ -1,4 +1,4 @@
-package com.example.final_project
+package com.hj.hypnos
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -58,7 +58,11 @@ object NightModeStorage {
     private const val KEY_RECENT_CALLS = "recent_incoming_calls"
     private const val KEY_HISTORY = "sleep_history_json"
     private const val KEY_CLASSES = "class_reminders_json"
+    private const val KEY_EXAMS = "exams_json"
+    private const val KEY_EXAMS_PROFILE_ACTIVE = "exams_profile_active"
     private const val KEY_CLASS_REQ_CODES = "class_req_codes"
+    private const val KEY_PENDING_EXAM_SWITCH = "pending_exam_profile_switch"
+    private const val KEY_LAST_AUTO_SWITCH_EXAM_DATE = "last_auto_switch_exam_date"
 
     private fun prefs(context: Context): SharedPreferences {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -515,5 +519,73 @@ object NightModeStorage {
         prefs(context).edit()
             .putStringSet(KEY_CLASS_REQ_CODES, codes.map { it.toString() }.toSet())
             .apply()
+    }
+
+    data class ExamEntry(
+        val id: String,
+        val title: String,
+        val date: String,
+        val hour: Int,
+        val minute: Int,
+        val durationMinutes: Int,
+        val slot: String
+    )
+
+    fun saveExams(context: Context, items: List<Map<String, Any?>>) {
+        val arr = JSONArray()
+        for (item in items) {
+            val obj = JSONObject()
+                .put("id", item["id"]?.toString() ?: "")
+                .put("title", item["title"]?.toString() ?: "Exam")
+                .put("date", item["date"]?.toString() ?: "")
+                .put("hour", (item["hour"] as? Number)?.toInt() ?: 9)
+                .put("minute", (item["minute"] as? Number)?.toInt() ?: 0)
+                .put("durationMinutes", (item["durationMinutes"] as? Number)?.toInt() ?: 180)
+                .put("slot", item["slot"]?.toString() ?: "")
+            arr.put(obj)
+        }
+        prefs(context).edit().putString(KEY_EXAMS, arr.toString()).apply()
+    }
+
+    fun getExams(context: Context): List<ExamEntry> {
+        val raw = prefs(context).getString(KEY_EXAMS, "[]") ?: "[]"
+        val arr = try { JSONArray(raw) } catch (_: Exception) { return emptyList() }
+        val result = mutableListOf<ExamEntry>()
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            result.add(
+                ExamEntry(
+                    id = obj.optString("id", i.toString()),
+                    title = obj.optString("title", "Exam"),
+                    date = obj.optString("date", ""),
+                    hour = obj.optInt("hour", 9),
+                    minute = obj.optInt("minute", 0),
+                    durationMinutes = obj.optInt("durationMinutes", 180),
+                    slot = obj.optString("slot", "")
+                )
+            )
+        }
+        return result
+    }
+
+    fun isPendingExamProfileSwitch(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_PENDING_EXAM_SWITCH, false)
+
+    fun setPendingExamProfileSwitch(context: Context, pending: Boolean) {
+        prefs(context).edit().putBoolean(KEY_PENDING_EXAM_SWITCH, pending).apply()
+    }
+
+    fun getLastAutoSwitchExamDate(context: Context): String =
+        prefs(context).getString(KEY_LAST_AUTO_SWITCH_EXAM_DATE, "") ?: ""
+
+    fun setLastAutoSwitchExamDate(context: Context, date: String) {
+        prefs(context).edit().putString(KEY_LAST_AUTO_SWITCH_EXAM_DATE, date).apply()
+    }
+
+    fun isExamsProfileActive(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_EXAMS_PROFILE_ACTIVE, false)
+
+    fun setExamsProfileActive(context: Context, active: Boolean) {
+        prefs(context).edit().putBoolean(KEY_EXAMS_PROFILE_ACTIVE, active).apply()
     }
 }

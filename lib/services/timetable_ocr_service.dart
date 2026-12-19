@@ -5,18 +5,24 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import '../models/class_reminder.dart';
+import '../models/exam_item.dart';
+import 'exam_ocr_service.dart';
 
 class TimetableScanResult {
   final List<ClassReminder> classes;
   final int daysDetected;
   final int slotsDetected;
   final String? warning;
+  final bool detectedExamSheet;
+  final List<ExamItem> detectedExams;
 
   const TimetableScanResult({
     required this.classes,
     required this.daysDetected,
     required this.slotsDetected,
     this.warning,
+    this.detectedExamSheet = false,
+    this.detectedExams = const [],
   });
 }
 
@@ -134,6 +140,25 @@ class TimetableOcrService {
         slotsDetected: 0,
         warning: 'No text could be detected in this image.',
       );
+    }
+
+    // 0. Auto-detect if user accidentally uploaded an Exam Date Sheet
+    final examOcrLines =
+        lines.map((l) => ExamOcrLine(l.text, l.box)).toList();
+    if (ExamOcrService.looksLikeExamDateSheet(examOcrLines)) {
+      final examRes = ExamOcrService.parseLines(
+        examOcrLines,
+        imageWidth: imgW.toDouble(),
+      );
+      if (examRes.exams.isNotEmpty) {
+        return TimetableScanResult(
+          classes: const [],
+          daysDetected: 0,
+          slotsDetected: 0,
+          detectedExamSheet: true,
+          detectedExams: examRes.exams,
+        );
+      }
     }
 
     // 1. Detect Day rows on the left side

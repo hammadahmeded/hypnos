@@ -1,4 +1,4 @@
-package com.example.final_project
+package com.hj.hypnos
 
 import android.app.PendingIntent
 import android.app.Service
@@ -58,8 +58,8 @@ class AlarmService : Service() {
     }
 
     companion object {
-        const val ACTION_START = "com.example.final_project.ALARM_START"
-        const val ACTION_STOP = "com.example.final_project.ALARM_STOP"
+        const val ACTION_START = "com.hj.hypnos.ALARM_START"
+        const val ACTION_STOP = "com.hj.hypnos.ALARM_STOP"
         const val EXTRA_OPEN_PUZZLE = "open_puzzle"
 
         fun start(context: Context) {

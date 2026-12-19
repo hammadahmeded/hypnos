@@ -40,6 +40,11 @@ class NightSchedule {
   final bool examWeekPause;
   final String themeMode;
   final bool windDownMediaPause;
+  final bool useExamBedtime;
+  final int examBedHour;
+  final int examBedMinute;
+  final int examWakeHour;
+  final int examWakeMinute;
 
   const NightSchedule({
     required this.enabled,
@@ -72,6 +77,11 @@ class NightSchedule {
     this.examWeekPause = false,
     this.themeMode = 'obsidianLime',
     this.windDownMediaPause = false,
+    this.useExamBedtime = false,
+    this.examBedHour = 23,
+    this.examBedMinute = 30,
+    this.examWakeHour = 7,
+    this.examWakeMinute = 0,
   });
 
   factory NightSchedule.defaults() {
@@ -131,6 +141,11 @@ class NightSchedule {
     bool? examWeekPause,
     String? themeMode,
     bool? windDownMediaPause,
+    bool? useExamBedtime,
+    int? examBedHour,
+    int? examBedMinute,
+    int? examWakeHour,
+    int? examWakeMinute,
   }) {
     return NightSchedule(
       enabled: enabled ?? this.enabled,
@@ -165,6 +180,11 @@ class NightSchedule {
       examWeekPause: examWeekPause ?? this.examWeekPause,
       themeMode: themeMode ?? this.themeMode,
       windDownMediaPause: windDownMediaPause ?? this.windDownMediaPause,
+      useExamBedtime: useExamBedtime ?? this.useExamBedtime,
+      examBedHour: examBedHour ?? this.examBedHour,
+      examBedMinute: examBedMinute ?? this.examBedMinute,
+      examWakeHour: examWakeHour ?? this.examWakeHour,
+      examWakeMinute: examWakeMinute ?? this.examWakeMinute,
     );
   }
 
@@ -199,6 +219,11 @@ class NightSchedule {
         'examWeekPause': examWeekPause,
         'themeMode': themeMode,
         'windDownMediaPause': windDownMediaPause,
+        'useExamBedtime': useExamBedtime,
+        'examBedHour': examBedHour,
+        'examBedMinute': examBedMinute,
+        'examWakeHour': examWakeHour,
+        'examWakeMinute': examWakeMinute,
       };
 
   factory NightSchedule.fromJson(Map<String, dynamic> json) {
@@ -244,6 +269,11 @@ class NightSchedule {
       examWeekPause: json['examWeekPause'] as bool? ?? false,
       themeMode: safeTheme,
       windDownMediaPause: json['windDownMediaPause'] as bool? ?? false,
+      useExamBedtime: json['useExamBedtime'] as bool? ?? false,
+      examBedHour: json['examBedHour'] as int? ?? 23,
+      examBedMinute: json['examBedMinute'] as int? ?? 30,
+      examWakeHour: json['examWakeHour'] as int? ?? 7,
+      examWakeMinute: json['examWakeMinute'] as int? ?? 0,
     );
   }
 

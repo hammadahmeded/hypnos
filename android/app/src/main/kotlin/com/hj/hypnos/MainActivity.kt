@@ -1,4 +1,4 @@
-package com.example.final_project
+package com.hj.hypnos
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -17,7 +17,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
 
-    private val channelName = "com.example.final_project/night_mode"
+    private val channelName = "com.hj.hypnos/night_mode"
     private var methodChannel: MethodChannel? = null
     private var pendingToneResult: MethodChannel.Result? = null
 
@@ -163,6 +163,31 @@ class MainActivity : FlutterActivity() {
                         }
                         HypnosWidgetProvider.updateAll(this@MainActivity)
                         result.success(true)
+                    }
+
+                    "syncExams" -> {
+                        @Suppress("UNCHECKED_CAST")
+                        val items = call.argument<List<Map<String, Any?>>>("exams") ?: emptyList()
+                        NightModeStorage.saveExams(this@MainActivity, items)
+                        NightModeScheduler.scheduleExamAutoSwitch(this@MainActivity)
+                        HypnosWidgetProvider.updateAll(this@MainActivity)
+                        result.success(true)
+                    }
+
+                    "setExamsProfileActive" -> {
+                        val active = call.argument<Boolean>("active") ?: false
+                        NightModeStorage.setExamsProfileActive(this@MainActivity, active)
+                        NightModeScheduler.rescheduleClasses(this@MainActivity)
+                        HypnosWidgetProvider.updateAll(this@MainActivity)
+                        result.success(true)
+                    }
+
+                    "consumePendingExamProfileSwitch" -> {
+                        val pending = NightModeStorage.isPendingExamProfileSwitch(this@MainActivity)
+                        if (pending) {
+                            NightModeStorage.setPendingExamProfileSwitch(this@MainActivity, false)
+                        }
+                        result.success(pending)
                     }
 
                     "muteClassesToday" -> {

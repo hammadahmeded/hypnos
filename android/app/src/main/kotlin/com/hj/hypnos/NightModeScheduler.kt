@@ -1,4 +1,4 @@
-package com.example.final_project
+package com.hj.hypnos
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -8,23 +8,25 @@ import android.os.Build
 import java.util.Calendar
 
 object NightModeScheduler {
-    const val ACTION_PRE_BEDTIME = "com.example.final_project.ACTION_PRE_BEDTIME"
-    const val ACTION_START_DND = "com.example.final_project.ACTION_START_DND"
-    const val ACTION_DELAY_10_MIN = "com.example.final_project.ACTION_DELAY_10_MIN"
-    const val ACTION_START_NOW = "com.example.final_project.ACTION_START_NOW"
-    const val ACTION_SKIP_TONIGHT = "com.example.final_project.ACTION_SKIP_TONIGHT"
-    const val ACTION_WAKE_ALARM = "com.example.final_project.ACTION_WAKE_ALARM"
-    const val ACTION_CLASS_PRE = "com.example.final_project.ACTION_CLASS_PRE"
-    const val ACTION_CLASS_START = "com.example.final_project.ACTION_CLASS_START"
-    const val ACTION_CLASS_END = "com.example.final_project.ACTION_CLASS_END"
-    const val ACTION_WAKE_CHECK_PROMPT = "com.example.final_project.ACTION_WAKE_CHECK_PROMPT"
-    const val ACTION_WAKE_CHECK_CONFIRM = "com.example.final_project.ACTION_WAKE_CHECK_CONFIRM"
-    const val ACTION_WAKE_CHECK_RESTART = "com.example.final_project.ACTION_WAKE_CHECK_RESTART"
-    const val ACTION_NAP_ALARM = "com.example.final_project.ACTION_NAP_ALARM"
+    const val ACTION_PRE_BEDTIME = "com.hj.hypnos.ACTION_PRE_BEDTIME"
+    const val ACTION_START_DND = "com.hj.hypnos.ACTION_START_DND"
+    const val ACTION_DELAY_10_MIN = "com.hj.hypnos.ACTION_DELAY_10_MIN"
+    const val ACTION_START_NOW = "com.hj.hypnos.ACTION_START_NOW"
+    const val ACTION_SKIP_TONIGHT = "com.hj.hypnos.ACTION_SKIP_TONIGHT"
+    const val ACTION_WAKE_ALARM = "com.hj.hypnos.ACTION_WAKE_ALARM"
+    const val ACTION_CLASS_PRE = "com.hj.hypnos.ACTION_CLASS_PRE"
+    const val ACTION_CLASS_START = "com.hj.hypnos.ACTION_CLASS_START"
+    const val ACTION_CLASS_END = "com.hj.hypnos.ACTION_CLASS_END"
+    const val ACTION_WAKE_CHECK_PROMPT = "com.hj.hypnos.ACTION_WAKE_CHECK_PROMPT"
+    const val ACTION_WAKE_CHECK_CONFIRM = "com.hj.hypnos.ACTION_WAKE_CHECK_CONFIRM"
+    const val ACTION_WAKE_CHECK_RESTART = "com.hj.hypnos.ACTION_WAKE_CHECK_RESTART"
+    const val ACTION_NAP_ALARM = "com.hj.hypnos.ACTION_NAP_ALARM"
+    const val ACTION_EXAM_AUTO_SWITCH = "com.hj.hypnos.ACTION_EXAM_AUTO_SWITCH"
 
     const val EXTRA_CLASS_TITLE = "class_title"
     const val EXTRA_CLASS_ROOM = "class_room"
     const val EXTRA_NOTIF_ID = "notif_id"
+    const val EXTRA_EXAM_DATE = "exam_date"
 
     private const val REQ_PRE_BEDTIME = 1001
     private const val REQ_START_DND = 1002
@@ -32,6 +34,7 @@ object NightModeScheduler {
     private const val REQ_WAKE_CHECK_PROMPT = 1004
     private const val REQ_WAKE_CHECK_RESTART = 1005
     private const val REQ_NAP_ALARM = 1006
+    private const val REQ_EXAM_AUTO_SWITCH = 1007
 
     private data class DaySchedule(val bedHour: Int, val bedMinute: Int, val wakeHour: Int, val wakeMinute: Int)
 
@@ -78,6 +81,121 @@ object NightModeScheduler {
             scheduleExact(context, nextWakeMillis, ACTION_WAKE_ALARM, REQ_WAKE_ALARM, isAlarmClock = true)
         }
         rescheduleClasses(context)
+        scheduleExamAutoSwitch(context)
+    }
+
+    /**
+     * Schedules an automatic switch from regular Classes to the Exams profile
+     * on the night before the first upcoming exam, 1 hour before bedtime.
+     */
+    fun scheduleExamAutoSwitch(context: Context) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val cancelIntent = Intent(context, NightModeReceiver::class.java).apply {
+            action = ACTION_EXAM_AUTO_SWITCH
+        }
+        val existingPi = PendingIntent.getBroadcast(
+            context,
+            REQ_EXAM_AUTO_SWITCH,
+            cancelIntent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (existingPi != null) {
+            am.cancel(existingPi)
+            existingPi.cancel()
+        }
+
+        val nowMs = System.currentTimeMillis()
+        val exams = NightModeStorage.getExams(context)
+        if (exams.isEmpty()) return
+
+        val firstUpcoming = exams.mapNotNull { exam ->
+            val parts = exam.date.split("-")
+            if (parts.size != 3) return@mapNotNull null
+            val y = parts[0].toIntOrNull() ?: return@mapNotNull null
+            val m = parts[1].toIntOrNull() ?: return@mapNotNull null
+            val d = parts[2].toIntOrNull() ?: return@mapNotNull null
+            val startCal = Calendar.getInstance().apply {
+                set(y, m - 1, d, exam.hour, exam.minute, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val endMs = startCal.timeInMillis + exam.durationMinutes * 60_000L
+            if (endMs > nowMs) Pair(exam, startCal) else null
+        }.minByOrNull { it.second.timeInMillis } ?: return
+
+        val (firstExam, examStartCal) = firstUpcoming
+        if (NightModeStorage.getLastAutoSwitchExamDate(context) == firstExam.date) {
+            return
+        }
+
+        // Determine bedtime on the night before the first exam
+        val prevDayCal = (examStartCal.clone() as Calendar).apply {
+            add(Calendar.DAY_OF_YEAR, -1)
+        }
+        val prevIsoDay = when (prevDayCal.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.MONDAY -> 1
+            Calendar.TUESDAY -> 2
+            Calendar.WEDNESDAY -> 3
+            Calendar.THURSDAY -> 4
+            Calendar.FRIDAY -> 5
+            Calendar.SATURDAY -> 6
+            else -> 7
+        }
+        val daySched = scheduleForIsoDay(context, prevIsoDay)
+        val bedH = daySched?.bedHour ?: NightModeStorage.getBedHour(context)
+        val bedM = daySched?.bedMinute ?: NightModeStorage.getBedMinute(context)
+
+        // If bedtime is after midnight (00:00..05:59), that bedtime belongs to
+        // the early morning of the exam date itself; otherwise it's the evening before.
+        val bedCal = if (bedH < 6) {
+            (examStartCal.clone() as Calendar).apply {
+                set(Calendar.HOUR_OF_DAY, bedH)
+                set(Calendar.MINUTE, bedM)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+        } else {
+            (prevDayCal.clone() as Calendar).apply {
+                set(Calendar.HOUR_OF_DAY, bedH)
+                set(Calendar.MINUTE, bedM)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+        }
+
+        // 1 hour before bedtime
+        val triggerMillis = bedCal.timeInMillis - 60 * 60 * 1000L
+        if (triggerMillis <= nowMs) return
+
+        val timeText = String.format(
+            java.util.Locale.getDefault(),
+            "%02d:%02d",
+            firstExam.hour,
+            firstExam.minute
+        )
+        val intent = Intent(context, NightModeReceiver::class.java).apply {
+            action = ACTION_EXAM_AUTO_SWITCH
+            putExtra(EXTRA_CLASS_TITLE, firstExam.title)
+            putExtra(EXTRA_CLASS_ROOM, timeText)
+            putExtra(EXTRA_EXAM_DATE, firstExam.date)
+        }
+        val pi = PendingIntent.getBroadcast(
+            context,
+            REQ_EXAM_AUTO_SWITCH,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && am.canScheduleExactAlarms()) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pi)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pi)
+            } else {
+                am.setExact(AlarmManager.RTC_WAKEUP, triggerMillis, pi)
+            }
+        } catch (_: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pi)
+        }
     }
 
     fun rescheduleClasses(context: Context) {
@@ -102,8 +220,8 @@ object NightModeScheduler {
             }
         }
 
-        // If Exam Week Pause is active, do not schedule any class reminders or class DND
-        if (NightModeStorage.isExamWeekPause(context)) {
+        // If Exam Week Pause or Exams profile is active, do not schedule regular class reminders
+        if (NightModeStorage.isExamWeekPause(context) || NightModeStorage.isExamsProfileActive(context)) {
             NightModeStorage.saveClassRequestCodes(context, emptySet())
             return
         }

@@ -2,10 +2,32 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../models/class_reminder.dart';
+import '../models/exam_item.dart';
 import '../models/night_schedule.dart';
 import '../services/night_mode_bridge.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_components.dart';
+
+class _MorningBriefing {
+  final String? headlineTitle;
+  final String? headlineMeta;
+  final bool isExamHeadline;
+  final int totalClassesToday;
+  final int deadlinesDueToday;
+  final int nightPickups;
+  final int nightPickupMinutes;
+
+  const _MorningBriefing({
+    this.headlineTitle,
+    this.headlineMeta,
+    this.isExamHeadline = false,
+    this.totalClassesToday = 0,
+    this.deadlinesDueToday = 0,
+    this.nightPickups = 0,
+    this.nightPickupMinutes = 0,
+  });
+}
 
 class _MathQuestion {
   final String prompt;
@@ -45,6 +67,7 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
   String _input = '';
   String? _errorText;
   bool _solvedState = false;
+  _MorningBriefing? _briefing;
   late String _wakeRoast;
   late String _solvedRoast;
 
@@ -169,10 +192,81 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
     }
     if (!mounted) return;
     HapticFeedback.mediumImpact();
-    setState(() => _solvedState = true);
-    await Future.delayed(const Duration(milliseconds: 900));
-    if (mounted) {
-      widget.onSolved();
+
+    final briefing = await _loadMorningBriefing();
+    if (!mounted) return;
+    setState(() {
+      _solvedState = true;
+      _briefing = briefing;
+    });
+  }
+
+  Future<_MorningBriefing> _loadMorningBriefing() async {
+    try {
+      final now = DateTime.now();
+      final todayKey = ClassReminder.dateKey(now);
+      final nowMin = now.hour * 60 + now.minute;
+
+      final classes = await NightModeBridge.loadClasses();
+      final exams = await NightModeBridge.loadExams();
+      final deadlines = await NightModeBridge.loadDeadlines();
+      final status = await NightModeBridge.getStatus();
+
+      final todayExams = exams
+          .where((e) => e.date == todayKey && !e.isFinishedAt(now))
+          .toList();
+
+      final todayClasses = classes
+          .where((c) =>
+              c.enabled &&
+              !c.isCancelledOn(todayKey) &&
+              c.occursOnDate(now))
+          .toList()
+        ..sort((a, b) => a
+            .effectiveStartMinutes(todayKey)
+            .compareTo(b.effectiveStartMinutes(todayKey)));
+
+      final upcomingClasses = todayClasses
+          .where((c) => c.effectiveEndMinutes(todayKey) > nowMin)
+          .toList();
+
+      String? headlineTitle;
+      String? headlineMeta;
+      bool isExam = false;
+
+      if (todayExams.isNotEmpty) {
+        final ex = todayExams.first;
+        isExam = true;
+        headlineTitle = ex.title;
+        final venue = ex.venueLabel;
+        headlineMeta =
+            'Exam at ${ex.formattedTime()}  •  $venue  •  ${ex.countdownLabel(now)}';
+      } else if (upcomingClasses.isNotEmpty) {
+        final c = upcomingClasses.first;
+        headlineTitle = c.title;
+        final start = NightSchedule.formatTime(
+          c.effectiveHour(todayKey),
+          c.effectiveMinute(todayKey),
+        );
+        final room = c.effectiveRoom(todayKey);
+        headlineMeta = room.isNotEmpty ? '$start  •  Room $room' : start;
+      }
+
+      final dueToday = deadlines
+          .where((d) => !d.completed && d.isDueOnDate(todayKey))
+          .length;
+
+      return _MorningBriefing(
+        headlineTitle: headlineTitle,
+        headlineMeta: headlineMeta,
+        isExamHeadline: isExam,
+        totalClassesToday: todayClasses.length,
+        deadlinesDueToday: dueToday,
+        nightPickups: status.tonightPickups,
+        nightPickupMinutes: status.tonightPickupMinutes,
+      );
+    } catch (_) {
+      return const _MorningBriefing();
     }
   }
 
@@ -290,36 +384,180 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
                 ),
                 const Spacer(),
                 if (_solvedState)
-                  Center(
+                  _buildMorningBriefingCard()
+                else
+                  _buildMathCard(),
+                const Spacer(),
+                if (_solvedState)
+                  TactilePress(
+                    onTap: widget.onSolved,
                     child: Container(
-                      width: 72,
-                      height: 72,
+                      height: 50,
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: AppColors.accent,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.accent.withValues(alpha: 0.3),
-                            blurRadius: 24,
-                          ),
-                        ],
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Icon(
-                        Icons.check,
-                        size: 38,
-                        color: AppColors.onAccent,
+                      child: const Text(
+                        'Start My Day',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.onAccent,
+                        ),
                       ),
                     ),
                   )
                 else
-                  _buildMathCard(),
-                const Spacer(),
-                if (!_solvedState) _buildKeypad(),
+                  _buildKeypad(),
                 const SizedBox(height: 8),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildMorningBriefingCard() {
+    final b = _briefing ?? const _MorningBriefing();
+    final sleepSummary = b.nightPickups == 0
+        ? 'Clean Night — 0 phone pickups'
+        : '${b.nightPickups} pickup${b.nightPickups == 1 ? '' : 's'} (${b.nightPickupMinutes}m awake)';
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: const BoxDecoration(
+                  color: AppColors.accent,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.wb_sunny_outlined,
+                  size: 18,
+                  color: AppColors.onAccent,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Text(
+                'MORNING BRIEFING',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.4,
+                  color: AppColors.accent,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            b.isExamHeadline
+                ? 'EXAM TODAY'
+                : (b.headlineTitle != null ? 'FIRST UP TODAY' : 'TODAY\'S SCHEDULE'),
+            style: const TextStyle(
+              fontSize: 10,
+              letterSpacing: 1.2,
+              color: AppColors.textMuted,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            b.headlineTitle ?? 'No classes scheduled today',
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          if (b.headlineMeta != null) ...[
+            const SizedBox(height: 3),
+            Text(
+              b.headlineMeta!,
+              style: TextStyle(
+                fontSize: 13,
+                color: b.isExamHeadline
+                    ? AppColors.accent
+                    : AppColors.accentBlue,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          const Divider(height: 1, color: AppColors.border),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Icon(
+                Icons.nights_stay_outlined,
+                size: 16,
+                color: AppColors.accentBlue,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  sleepSummary,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (b.totalClassesToday > 0) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(
+                  Icons.schedule_outlined,
+                  size: 16,
+                  color: AppColors.textSecondary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${b.totalClassesToday} class${b.totalClassesToday == 1 ? '' : 'es'} scheduled today',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (b.deadlinesDueToday > 0) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(
+                  Icons.assignment_late_outlined,
+                  size: 16,
+                  color: AppColors.danger,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${b.deadlinesDueToday} deadline${b.deadlinesDueToday == 1 ? '' : 's'} due today',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.danger,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

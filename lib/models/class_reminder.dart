@@ -12,8 +12,12 @@ class ClassReminder {
   final List<int> days;
   final bool enabled;
 
-  /// If set (YYYY-MM-DD), this is a one-off Makeup class only for that exact date.
+  /// If set (YYYY-MM-DD), this is a one-off Makeup class or Exam on that exact date.
   final String? specificDate;
+
+  /// True when this entry represents an exam (never labeled as a Makeup class).
+  final bool _isExam;
+  bool get isExam => _isExam || id.startsWith('exam_');
 
   /// If set (YYYY-MM-DD), this recurring class is temporarily cancelled on that date only.
   final String? cancelledDate;
@@ -37,6 +41,7 @@ class ClassReminder {
     required this.days,
     this.enabled = true,
     this.specificDate,
+    bool isExam = false,
     this.cancelledDate,
     this.overrideDate,
     this.overrideHour,
@@ -44,10 +49,11 @@ class ClassReminder {
     this.overrideEndHour,
     this.overrideEndMinute,
     this.overrideRoom,
-  })  : endHour = endHour ?? ((hour * 60 + minute + 60) ~/ 60) % 24,
+  })  : _isExam = isExam,
+        endHour = endHour ?? ((hour * 60 + minute + 60) ~/ 60) % 24,
         endMinute = endMinute ?? (hour * 60 + minute + 60) % 60;
 
-  bool get isMakeup => specificDate != null && specificDate!.isNotEmpty;
+  bool get isMakeup => !isExam && specificDate != null && specificDate!.isNotEmpty;
 
   static String dateKey(DateTime dt) {
     final y = dt.year.toString().padLeft(4, '0');
@@ -64,7 +70,9 @@ class ClassReminder {
 
   bool occursOnDate(DateTime dt) {
     final key = dateKey(dt);
-    if (isMakeup) return specificDate == key;
+    if (specificDate != null && specificDate!.isNotEmpty) {
+      return specificDate == key;
+    }
     return days.contains(dt.weekday);
   }
 
@@ -119,6 +127,7 @@ class ClassReminder {
     bool? enabled,
     String? specificDate,
     bool clearSpecificDate = false,
+    bool? isExam,
     String? cancelledDate,
     bool clearCancelledDate = false,
     String? overrideDate,
@@ -141,6 +150,7 @@ class ClassReminder {
       enabled: enabled ?? this.enabled,
       specificDate:
           clearSpecificDate ? null : (specificDate ?? this.specificDate),
+      isExam: isExam ?? this.isExam,
       cancelledDate:
           clearCancelledDate ? null : (cancelledDate ?? this.cancelledDate),
       overrideDate:
@@ -169,6 +179,7 @@ class ClassReminder {
         'days': days,
         'enabled': enabled,
         'specificDate': specificDate,
+        'isExam': isExam,
         'cancelledDate': cancelledDate,
         'overrideDate': overrideDate,
         'overrideHour': overrideHour,
@@ -194,6 +205,7 @@ class ClassReminder {
       days: daysRaw.map((e) => e as int).toList()..sort(),
       enabled: json['enabled'] as bool? ?? true,
       specificDate: json['specificDate'] as String?,
+      isExam: json['isExam'] as bool? ?? false,
       cancelledDate: json['cancelledDate'] as String?,
       overrideDate: json['overrideDate'] as String?,
       overrideHour: json['overrideHour'] as int?,

@@ -3,12 +3,14 @@ import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../models/class_reminder.dart';
 import '../models/night_schedule.dart';
+import '../services/exam_ocr_service.dart';
 import '../services/night_mode_bridge.dart';
 import '../services/timetable_ocr_service.dart';
 import '../services/timetable_qr_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_components.dart';
 import '../widgets/time_picker_sheet.dart';
+import 'exams_hub_screen.dart';
 
 class ClassesScreen extends StatefulWidget {
   const ClassesScreen({super.key});
@@ -26,6 +28,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
   bool _gridView = false;
   bool _loading = true;
   bool _scanning = false;
+  bool _isExamsProfile = false;
 
   static const _dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   static const _dayShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -37,6 +40,8 @@ class _ClassesScreenState extends State<ClassesScreen> {
   }
 
   Future<void> _load() async {
+    final autoCleared = await NightModeBridge.cleanupExpiredExamsIfFinished();
+    final isExams = await NightModeBridge.isActiveProfileExams();
     final items = await NightModeBridge.loadClasses();
     final sched = await NightModeBridge.loadSchedule();
     final status = await NightModeBridge.getStatus();
@@ -47,9 +52,19 @@ class _ClassesScreenState extends State<ClassesScreen> {
       setState(() {
         _classes = items;
         _schedule = sched;
+        _isExamsProfile = isExams;
         _mutedToday = status.muteClassesUntilMillis > nowMs;
         _loading = false;
       });
+      if (autoCleared) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Last exam wrapped up — previous exam schedule was automatically cleared.',
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -724,6 +739,90 @@ class _ClassesScreenState extends State<ClassesScreen> {
     }
   }
 
+  Future<void> _confirmSemesterEnd() async {
+    bool verified = false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: const Text(
+            'Semester End — Clear Schedule?',
+            style: TextStyle(fontSize: 16, color: AppColors.textPrimary),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Wrapping up the semester will delete your entire classes schedule so you can start fresh next term.',
+                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              InkWell(
+                onTap: () => setD(() => verified = !verified),
+                borderRadius: BorderRadius.circular(8),
+                child: Row(
+                  children: [
+                    Checkbox(
+                      value: verified,
+                      activeColor: AppColors.danger,
+                      onChanged: (v) => setD(() => verified = v ?? false),
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'I confirm my semester has ended and want to delete all classes.',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+            ),
+            TextButton(
+              onPressed: verified ? () => Navigator.pop(ctx, true) : null,
+              child: Text(
+                'End Semester & Delete',
+                style: TextStyle(
+                  color: verified ? AppColors.danger : AppColors.textMuted,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) {
+      await _save([]);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Semester ended — classes schedule cleared.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _openExamsHub() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const ExamsHubScreen()),
+    );
+    await _load();
+  }
+
   Future<void> _confirmClearAll() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -864,9 +963,85 @@ class _ClassesScreenState extends State<ClassesScreen> {
 
     setState(() => _scanning = true);
     try {
+      // If currently in Exams profile, scan directly as an Exam Date Sheet
+      if (_isExamsProfile) {
+        final examRes = await ExamOcrService.scanImage(picked.path);
+        if (!mounted) return;
+        setState(() => _scanning = false);
+
+        if (examRes.exams.isEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                examRes.warning ??
+                    'No exams found. Try a clearer, uncropped date sheet image.',
+              ),
+            ),
+          );
+          return;
+        }
+
+        await NightModeBridge.addExamsToExamsProfile(examRes.exams);
+        await _load();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Added ${examRes.exams.length} exam${examRes.exams.length == 1 ? '' : 's'} (Title, Date, Time, Room, Seat No) to Exams profile.',
+              ),
+            ),
+          );
+        }
+        return;
+      }
+
       final result = await TimetableOcrService.scanImage(picked.path);
       if (!mounted) return;
       setState(() => _scanning = false);
+
+      // Auto-route if user accidentally uploaded an Exam Date Sheet in normal Classes
+      if (result.detectedExamSheet && result.detectedExams.isNotEmpty) {
+        final examsProfile =
+            await NightModeBridge.addExamsToExamsProfile(result.detectedExams);
+        if (!mounted) return;
+        final openExams = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: AppColors.surface,
+            title: const Text(
+              'Exam Admit Card Detected',
+              style: TextStyle(fontSize: 16, color: AppColors.textPrimary),
+            ),
+            content: Text(
+              'This image looks like an exam admit card, so Hypnos automatically extracted ${result.detectedExams.length} exam${result.detectedExams.length == 1 ? '' : 's'} (Title, Date, Time, Room, and Seat No) and added them to your "${examsProfile.name}" profile.',
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text(
+                  'Stay Here',
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text(
+                  'View Exams Hub',
+                  style: TextStyle(color: AppColors.accent),
+                ),
+              ),
+            ],
+          ),
+        );
+        if (openExams == true && mounted) {
+          await _openExamsHub();
+        }
+        return;
+      }
 
       if (result.classes.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -991,28 +1166,29 @@ class _ClassesScreenState extends State<ClassesScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Classes'),
+        title: Text(_isExamsProfile ? 'Exams' : 'Classes'),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: TactilePress(
-              onTap: _openQrMenu,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: const Icon(
-                  Icons.qr_code_2,
-                  size: 16,
-                  color: AppColors.textPrimary,
+          if (!_isExamsProfile)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: TactilePress(
+                onTap: _openQrMenu,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: const Icon(
+                    Icons.qr_code_2,
+                    size: 16,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
             ),
-          ),
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: TactilePress(
@@ -1224,32 +1400,34 @@ class _ClassesScreenState extends State<ClassesScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        TactilePress(
-                          onTap: () => _openEditor(initialMakeup: true),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 7,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.accentBlueDim,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: AppColors.accentBlue
-                                    .withValues(alpha: 0.5),
+                        if (!_isExamsProfile) ...[
+                          const SizedBox(width: 8),
+                          TactilePress(
+                            onTap: () => _openEditor(initialMakeup: true),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 7,
                               ),
-                            ),
-                            child: const Text(
-                              '+ Makeup',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.accentBlue,
+                              decoration: BoxDecoration(
+                                color: AppColors.accentBlueDim,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: AppColors.accentBlue
+                                      .withValues(alpha: 0.5),
+                                ),
+                              ),
+                              child: const Text(
+                                '+ Makeup',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.accentBlue,
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                         const SizedBox(width: 8),
                         TactilePress(
                           onTap: _toggleExamWeekPause,
@@ -1310,6 +1488,57 @@ class _ClassesScreenState extends State<ClassesScreen> {
                                 color: _mutedToday
                                     ? AppColors.accentBlue
                                     : AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        TactilePress(
+                          onTap: _openExamsHub,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.accentBlueDim,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: AppColors.accentBlue
+                                    .withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: const Text(
+                              'Exams Hub',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.accentBlue,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        TactilePress(
+                          onTap: _confirmSemesterEnd,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: AppColors.danger.withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: const Text(
+                              'Semester End',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.danger,
                               ),
                             ),
                           ),
@@ -1387,7 +1616,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                                 onTap: _scanning ? null : _startScanFlow,
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 18,
+                                    horizontal: 16,
                                     vertical: 11,
                                   ),
                                   decoration: BoxDecoration(
@@ -1398,18 +1627,69 @@ class _ClassesScreenState extends State<ClassesScreen> {
                                           .withValues(alpha: 0.45),
                                     ),
                                   ),
-                                  child: const Text(
-                                    'Scan Timetable',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.accentBlue,
-                                    ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.document_scanner_outlined,
+                                        size: 16,
+                                        color: AppColors.accentBlue,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        _isExamsProfile
+                                            ? 'Scan Date Sheet'
+                                            : 'Scan Timetable',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.accentBlue,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
+                              if (!_isExamsProfile)
+                                TactilePress(
+                                  onTap: _scanning ? null : _scanQrTimetable,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 11,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.background,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: AppColors.border,
+                                      ),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.qr_code_scanner,
+                                          size: 16,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          'Receive QR',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                               TactilePress(
-                                onTap: () => _openEditor(),
+                                onTap: () => _isExamsProfile
+                                    ? _openExamsHub()
+                                    : _openEditor(),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 20,
@@ -1419,13 +1699,26 @@ class _ClassesScreenState extends State<ClassesScreen> {
                                     color: AppColors.accent,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: const Text(
-                                    'Add Class',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.onAccent,
-                                    ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.add,
+                                        size: 16,
+                                        color: AppColors.onAccent,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        _isExamsProfile
+                                            ? 'Open Exams Hub'
+                                            : 'Add Class',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.onAccent,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -1695,7 +1988,9 @@ class _ClassesScreenState extends State<ClassesScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: GestureDetector(
-        onLongPress: item.isMakeup ? null : () => _openTodayOverrideSheet(item),
+        onLongPress: (item.isMakeup || item.isExam)
+            ? null
+            : () => _openTodayOverrideSheet(item),
         child: TactilePress(
           onTap: () => _openEditor(existing: item),
           child: Container(
@@ -1806,7 +2101,30 @@ class _ClassesScreenState extends State<ClassesScreen> {
                               ),
                             ),
                           ),
-                          if (item.isMakeup)
+                          if (item.isExam)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.accentBlueDim,
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: AppColors.accentBlue
+                                      .withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: Text(
+                                'Exam • ${item.specificDate ?? ''}',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.accentBlue,
+                                ),
+                              ),
+                            )
+                          else if (item.isMakeup)
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 7,
@@ -1905,7 +2223,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                                 ),
                               ),
                             ),
-                          if (!item.isMakeup)
+                          if (!item.isMakeup && !item.isExam)
                             Text(
                               _formatDays(item.days),
                               style: const TextStyle(
@@ -1918,7 +2236,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                     ],
                   ),
                 ),
-                if (!item.isMakeup)
+                if (!item.isMakeup && !item.isExam)
                   IconButton(
                     icon: const Icon(
                       Icons.more_vert,

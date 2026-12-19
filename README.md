@@ -8,7 +8,10 @@ Designed for university students who want to protect their sleep, never miss a m
 
 ## Download Release APK
 
-- **Latest Android APK:** [releases/Hypnos-release.apk](releases/Hypnos-release.apk)
+- **1. Recommended (`arm64-v8a`, ~36 MB — fastest for modern Android phones):** [Download Hypnos-v1.0.0.1-arm64.apk](https://github.com/hammadahmeded/hypnos/releases/latest/download/Hypnos-v1.0.0.1-arm64.apk)
+- **2. Universal Fallback (~96 MB — download this if the 1st APK doesn't install on your device):** [Download Hypnos-v1.0.0.1-universal.apk](https://github.com/hammadahmeded/hypnos/releases/latest/download/Hypnos-v1.0.0.1-universal.apk)
+- **All Releases & Changelogs:** [GitHub Releases](https://github.com/hammadahmeded/hypnos/releases)
+- **Package ID:** `com.hj.hypnos`
 - Install directly on Android (enable *"Install unknown apps"* if prompted).
 
 ---
@@ -22,15 +25,20 @@ Designed for university students who want to protect their sleep, never miss a m
 - **Wind-Down Media Automation (Optional):** Automatically pauses playing media and mutes media volume when Bedtime DND starts, then restores volume at wake-up.
 - **Passive Night Phone-Pickup Tracker:** Passively logs phone unlocks and awake time during active Bedtime DND (zero extra permissions, zero persistent notification) and displays Clean Night / pickup stats in Sleep History.
 
-### Anti-Snooze Wake-Up Alarm
+### Anti-Snooze Wake-Up Alarm & Morning Briefing
 - **Math Puzzle Dismissal:** Wake-up alarm requires solving 3 Math problems (**Easy / Medium / Hard**) to silence — no snooze button.
+- **Post-Puzzle Morning Briefing:** Immediately after solving the alarm, displays a glanceable briefing card with your first exam or class today, total classes, deadlines due today, and last night's Clean Night / pickup stats.
 - **Alarm Anti-Cheat & Reliability:** Locks/restores alarm volume stream while ringing, supports **Gradual Volume Ramp**, custom alarm tones, vibration control, and lock-screen full-screen intent.
 - **5-Minute Wake-Up Check (Optional):** Prompts *"Still Awake?"* 5 minutes after dismissing the alarm; restarts the alarm if unconfirmed within 60 seconds.
 - **Auto-Link Wake-Up to First Class:** Automatically adjusts your morning wake-up alarm to a configurable lead time before your first scheduled class of the day.
 - **Test & Preview in Settings:** Preview the math puzzle or trigger a full test alarm directly from Settings.
 
-### Smart Timetable & Offline OCR Scanner
+### Smart Timetable, Exam Hub & Offline OCR
 - **100% Offline Timetable OCR:** Scan your university timetable image (from Gallery or Camera) using on-device **Google ML Kit Text Recognition** + grid geometry detection to automatically extract classes, days, start/end timings, and room numbers (`F-02`, `G-02`, `501`, `Lab-10 (G-05)`, etc.).
+- **Exam Admit Card OCR & Smart Auto-Routing:** Scan your university exam admit card offline (extracting **Title, Date, Time, Room, and Seat No**). If you accidentally upload an admit card inside regular Classes, Hypnos automatically detects it, adds it to your **Finals / Exams** profile, and prompts you.
+- **Optional Exam Bedtime & Night-Before Auto-Switch:** Automatically switches from regular Classes to your **Exams** profile 1 hour before bedtime on the night before your first exam and notifies you — using your normal bedtime by default, or an optional custom Exam Bedtime in Settings.
+- **Auto-Delete Expired Exams & Semester End:** Automatically clears the exam schedule once your last exam finishes, and includes a verified **Semester End** action in Classes to wipe the ended term's timetable cleanly.
+- **Deadlines Tracker:** Track assignments, labs, and project submissions alongside your exams in the **Exams & Deadlines Hub**.
 - **Review & Duplicate Prevention:** Preview, edit, or uncheck scanned classes before importing, with automatic duplicate detection against your existing schedule.
 - **Manual Add / Edit / Delete:** Full manual control to add, edit, toggle, or remove any class (with start & end times and exact interval overlap detection).
 - **Weekly Grid & Day Filters:** Switch between **List View** (with `All`, `Today`, `Mon`–`Sun` filters) and a color-coded **Weekly Grid View**.
@@ -40,17 +48,17 @@ Designed for university students who want to protect their sleep, never miss a m
 - **Exam Week Pause & Mute Today:** Pause all class notifications during exam weeks or mute today's classes in one tap.
 - **Offline QR Timetable Sharing:** Generate a compressed offline QR code of your timetable so classmates can scan and import the entire schedule in seconds.
 
-### Productivity, Profiles & Home Widget
+### Productivity, Profiles, Onboarding & Home Widgets
+- **First-Run Guided Onboarding:** 4-step setup wizard covering Android permissions, bedtime/wake-up schedule, puzzle difficulty, and home widget tips.
 - **Multi-Profile Schedule Switcher:** Switch between saved profiles (**Regular Semester**, **Ramadan Timings**, **Summer Term**, **Finals / Exams**, or custom profiles) in one tap.
 - **Smart Power-Nap Mode (Timetable-Aware):** One-tap `20m NASA`, `45m Recharge`, or `90m Cycle` nap with temporary DND — automatically caps nap length so you wake up at least 15 minutes before your next class.
-- **Time-Aware Android Home Screen Widget:**
-  - **Mon–Fri (08:00–16:30):** Shows ongoing or upcoming university classes with room numbers.
-  - **Mon–Fri (16:30–17:00):** Daily shuffled sarcastic "go home & relax" quote.
-  - **Mon–Fri (17:00–08:00):** Shows active Bedtime & Wake-Up schedule.
-  - **Weekends (Sat–Sun):** Daily shuffled weekend quote.
+- **3 Android Home Screen Widgets:**
+  - **4×1 Smart Schedule Widget:** Time-aware classes, bedtime, and daily after-uni/weekend quotes.
+  - **2×2 Compact Widget:** Next upcoming exam countdown, ongoing/next class, or bedtime at a glance.
+  - **4×2 Today Timeline Widget:** Vertical list of up to 3 upcoming exams or classes for today.
 - **Sleep History & Consistency:** Tracks streak, 7-day consistency score (`/100`), estimated sleep debt, night pickups, and 7-day visual chart.
 - **Appearance:** Matte **Obsidian Lime** and **Pure AMOLED Black** themes.
-- **JSON Backup & Restore:** Export and import your schedule, classes, and contact whitelist as portable JSON.
+- **Calendar (`.ics`) & JSON Backup:** Export your classes, exams, and deadlines as standard `.ics` (for Google Calendar / Outlook) or full portable JSON backup.
 
 ---
 

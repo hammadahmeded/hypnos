@@ -1,4 +1,4 @@
-package com.example.final_project
+package com.hj.hypnos
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -18,6 +18,7 @@ object NightModeNotifications {
     const val NOTIF_ID_REMINDER = 2001
     const val NOTIF_ID_ALARM = 2002
     const val NOTIF_ID_WAKE_CHECK = 2003
+    const val NOTIF_ID_EXAM_SWITCH = 2004
 
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -106,6 +107,36 @@ object NightModeNotifications {
             .build()
 
         nm.notify(NOTIF_ID_REMINDER, notif)
+    }
+
+    fun showExamAutoSwitchNotification(
+        context: Context,
+        firstExamTitle: String,
+        firstExamTime: String
+    ) {
+        ensureChannels(context)
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        val openIntent = Intent(context, MainActivity::class.java)
+        val openPi = PendingIntent.getActivity(
+            context,
+            3010,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val body = "Your first exam ($firstExamTitle) is tomorrow at $firstExamTime. Hypnos switched from Classes to your Exams profile."
+        val notif = NotificationCompat.Builder(context, CHANNEL_REMINDER)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle("Switched to Exams Profile")
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(openPi)
+            .build()
+
+        nm.notify(NOTIF_ID_EXAM_SWITCH, notif)
     }
 
     fun showDelayedConfirmation(context: Context, delayedUntilMillis: Long) {

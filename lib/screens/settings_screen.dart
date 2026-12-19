@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/night_schedule.dart';
+import '../services/ics_export_service.dart';
 import '../services/night_mode_bridge.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_components.dart';
+import '../widgets/time_picker_sheet.dart';
 import 'alarm_puzzle_screen.dart';
+import 'exams_hub_screen.dart';
 import 'history_screen.dart';
+import 'onboarding_screen.dart';
 import 'permissions_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -70,7 +74,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Schedule and classes backup copied to clipboard.'),
+          content: Text('Schedule, exams, and classes backup copied to clipboard.'),
+          backgroundColor: AppColors.surface,
+        ),
+      );
+    }
+  }
+
+  Future<void> _exportIcsCalendar() async {
+    final classes = await NightModeBridge.loadClasses();
+    final exams = await NightModeBridge.loadExams();
+    final deadlines = await NightModeBridge.loadDeadlines();
+
+    if (classes.isEmpty && exams.isEmpty && deadlines.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Nothing to export — add classes, exams, or deadlines first.'),
+            backgroundColor: AppColors.surface,
+          ),
+        );
+      }
+      return;
+    }
+
+    final ics = IcsExportService.generateIcs(
+      classes: classes,
+      exams: exams,
+      deadlines: deadlines,
+    );
+    await Clipboard.setData(ClipboardData(text: ics));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Calendar (.ics) copied to clipboard — paste into a .ics file to import into Google Calendar or Outlook.',
+          ),
           backgroundColor: AppColors.surface,
         ),
       );
@@ -195,6 +234,184 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ],
                       ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 22),
+              const _SectionHeader('EXAM BEDTIME'),
+              const SizedBox(height: 10),
+              StaggeredEntrance(
+                index: 1,
+                child: _Card(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'Use Different Bedtime for Exams',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'When off, your Exams profile uses your normal bedtime.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        value: _schedule.useExamBedtime,
+                        onChanged: (v) async {
+                          final isExams =
+                              await NightModeBridge.isActiveProfileExams();
+                          var next = _schedule.copyWith(useExamBedtime: v);
+                          if (isExams && v) {
+                            next = next.copyWith(
+                              bedHour: next.examBedHour,
+                              bedMinute: next.examBedMinute,
+                              wakeHour: next.examWakeHour,
+                              wakeMinute: next.examWakeMinute,
+                            );
+                          }
+                          await _update(next);
+                        },
+                      ),
+                      if (_schedule.useExamBedtime) ...[
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TactilePress(
+                                onTap: () async {
+                                  final picked = await showSleekTimePicker(
+                                    context: context,
+                                    initialTime: TimeOfDay(
+                                      hour: _schedule.examBedHour,
+                                      minute: _schedule.examBedMinute,
+                                    ),
+                                    title: 'Exam Bedtime',
+                                  );
+                                  if (picked != null) {
+                                    final isExams = await NightModeBridge
+                                        .isActiveProfileExams();
+                                    var next = _schedule.copyWith(
+                                      examBedHour: picked.hour,
+                                      examBedMinute: picked.minute,
+                                    );
+                                    if (isExams) {
+                                      next = next.copyWith(
+                                        bedHour: picked.hour,
+                                        bedMinute: picked.minute,
+                                      );
+                                    }
+                                    await _update(next);
+                                  }
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.background,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: AppColors.border),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'EXAM BEDTIME',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: AppColors.textMuted,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        NightSchedule.formatTime(
+                                          _schedule.examBedHour,
+                                          _schedule.examBedMinute,
+                                        ),
+                                        style: const TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.accentBlue,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TactilePress(
+                                onTap: () async {
+                                  final picked = await showSleekTimePicker(
+                                    context: context,
+                                    initialTime: TimeOfDay(
+                                      hour: _schedule.examWakeHour,
+                                      minute: _schedule.examWakeMinute,
+                                    ),
+                                    title: 'Exam Wake-Up',
+                                  );
+                                  if (picked != null) {
+                                    final isExams = await NightModeBridge
+                                        .isActiveProfileExams();
+                                    var next = _schedule.copyWith(
+                                      examWakeHour: picked.hour,
+                                      examWakeMinute: picked.minute,
+                                    );
+                                    if (isExams) {
+                                      next = next.copyWith(
+                                        wakeHour: picked.hour,
+                                        wakeMinute: picked.minute,
+                                      );
+                                    }
+                                    await _update(next);
+                                  }
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.background,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: AppColors.border),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'EXAM WAKE-UP',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: AppColors.textMuted,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        NightSchedule.formatTime(
+                                          _schedule.examWakeHour,
+                                          _schedule.examWakeMinute,
+                                        ),
+                                        style: const TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.accent,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -879,6 +1096,94 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             vertical: 4,
                           ),
                           title: const Text(
+                            'Export Calendar (.ics)',
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          subtitle: const Text(
+                            'Copies iCalendar (.ics) for Google Calendar & Outlook',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          trailing: const Icon(
+                            Icons.calendar_month_outlined,
+                            size: 18,
+                            color: AppColors.accentBlue,
+                          ),
+                          onTap: _exportIcsCalendar,
+                        ),
+                        const Divider(height: 1, color: AppColors.border),
+                        ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 4,
+                          ),
+                          title: const Text(
+                            'Exams & Deadlines Hub',
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          subtitle: const Text(
+                            'Scan exam date sheets & manage deadlines',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          trailing: const Icon(
+                            Icons.school_outlined,
+                            size: 18,
+                            color: AppColors.accent,
+                          ),
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const ExamsHubScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        const Divider(height: 1, color: AppColors.border),
+                        ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 4,
+                          ),
+                          title: const Text(
+                            'Replay Setup Wizard',
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          trailing: const Icon(
+                            Icons.auto_fix_high_outlined,
+                            size: 18,
+                            color: AppColors.textSecondary,
+                          ),
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => OnboardingScreen(
+                                  onFinished: () => Navigator.of(context).pop(),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const Divider(height: 1, color: AppColors.border),
+                        ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 4,
+                          ),
+                          title: const Text(
                             'Import Schedule Backup',
                             style: TextStyle(
                               fontSize: 15,
@@ -899,13 +1204,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
               const SizedBox(height: 32),
               const Center(
-                child: Text(
-                  'Made by Hammad and Jabbar',
-                  style: TextStyle(
-                    fontSize: 12,
-                    letterSpacing: 0.4,
-                    color: AppColors.textMuted,
-                  ),
+                child: Column(
+                  children: [
+                    Text(
+                      'Hypnos v1.0.0.1',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Made by Hammad and Jabbar',
+                      style: TextStyle(
+                        fontSize: 12,
+                        letterSpacing: 0.4,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

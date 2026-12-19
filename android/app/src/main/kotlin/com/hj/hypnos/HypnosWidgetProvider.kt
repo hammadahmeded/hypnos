@@ -1,4 +1,4 @@
-package com.example.final_project
+package com.hj.hypnos
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -71,6 +71,8 @@ class HypnosWidgetProvider : AppWidgetProvider() {
             for (id in ids) {
                 updateWidget(context, manager, id)
             }
+            HypnosCompactWidgetProvider.updateAll(context)
+            HypnosTimelineWidgetProvider.updateAll(context)
         }
 
         private fun updateWidget(

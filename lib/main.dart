@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'models/night_schedule.dart';
 import 'screens/alarm_puzzle_screen.dart';
 import 'screens/main_shell.dart';
+import 'screens/onboarding_screen.dart';
 import 'services/night_mode_bridge.dart';
 import 'theme/app_theme.dart';
 
@@ -23,6 +24,8 @@ class NightModeApp extends StatefulWidget {
 
 class _NightModeAppState extends State<NightModeApp> with WidgetsBindingObserver {
   bool _showPuzzle = false;
+  bool _showOnboarding = false;
+  bool _checkedOnboarding = false;
   PuzzleDifficulty _puzzleDifficulty = PuzzleDifficulty.medium;
 
   @override
@@ -35,8 +38,21 @@ class _NightModeAppState extends State<NightModeApp> with WidgetsBindingObserver
         setState(() => _showPuzzle = true);
       }
     });
-    _loadPrefs();
-    _checkAlarmState();
+    _initApp();
+  }
+
+  Future<void> _initApp() async {
+    await _loadPrefs();
+    await NightModeBridge.cleanupExpiredExamsIfFinished();
+    await NightModeBridge.checkAndApplyExamAutoSwitch();
+    final onboarded = await NightModeBridge.hasCompletedOnboarding();
+    if (mounted) {
+      setState(() {
+        _showOnboarding = !onboarded;
+        _checkedOnboarding = true;
+      });
+    }
+    await _checkAlarmState();
   }
 
   @override
@@ -49,6 +65,8 @@ class _NightModeAppState extends State<NightModeApp> with WidgetsBindingObserver
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkAlarmState();
+      NightModeBridge.cleanupExpiredExamsIfFinished();
+      NightModeBridge.checkAndApplyExamAutoSwitch();
     }
   }
 
@@ -96,7 +114,25 @@ class _NightModeAppState extends State<NightModeApp> with WidgetsBindingObserver
                     }
                   },
                 )
-              : const MainShell(),
+              : (!_checkedOnboarding
+                  ? const Scaffold(
+                      backgroundColor: AppColors.background,
+                      body: Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.accent,
+                        ),
+                      ),
+                    )
+                  : (_showOnboarding
+                      ? OnboardingScreen(
+                          onFinished: () {
+                            if (mounted) {
+                              setState(() => _showOnboarding = false);
+                            }
+                          },
+                        )
+                      : const MainShell())),
         );
       },
     );

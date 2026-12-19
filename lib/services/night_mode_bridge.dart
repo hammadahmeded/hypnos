@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/class_reminder.dart';
+import '../models/exam_item.dart';
 import '../models/night_schedule.dart';
 import '../theme/app_theme.dart';
 
@@ -68,10 +70,17 @@ class PickedTone {
 }
 
 class NightModeBridge {
-  static const _channel = MethodChannel('com.example.final_project/night_mode');
+  static const _channel = MethodChannel('com.hj.hypnos/night_mode');
+  static final ValueNotifier<bool> isExamsProfileNotifier =
+      ValueNotifier<bool>(false);
   static const _prefsScheduleKey = 'night_mode_schedule_v1';
   static const _prefsContactsKey = 'night_mode_whitelist_v1';
   static const _prefsClassesKey = 'night_mode_classes_v1';
+  static const _prefsExamsKey = 'hypnos_exams_v1';
+  static const _prefsExamsAutoDeleteArmedKey = 'hypnos_exams_auto_delete_armed_v1';
+  static const _prefsDeadlinesKey = 'hypnos_deadlines_v1';
+  static const _prefsOnboardingKey = 'hypnos_onboarding_done_v1';
+  static const _prefsLastExamAutoSwitchKey = 'hypnos_last_exam_auto_switch_date_v1';
   static const _prefsProfilesKey = 'hypnos_profiles_v1';
   static const _prefsActiveProfileKey = 'hypnos_active_profile_v1';
 
@@ -217,7 +226,8 @@ class NightModeBridge {
     final raw = prefs.getString(_prefsClassesKey);
     if (raw == null || raw.isEmpty) return [];
     try {
-      return ClassReminder.decodeList(raw);
+      // Strictly keep classes separate from any legacy exam reminders
+      return ClassReminder.decodeList(raw).where((c) => !c.isExam).toList();
     } catch (_) {
       return [];
     }
@@ -309,9 +319,10 @@ class NightModeBridge {
           .toList();
       final idx = list.indexWhere((p) => p.id == activeId);
       if (idx >= 0) {
+        final isExams = isExamsProfileName(list[idx].name);
         list[idx] = list[idx].copyWith(
           schedule: schedule ?? list[idx].schedule,
-          classes: classes ?? list[idx].classes,
+          classes: isExams ? const [] : (classes ?? list[idx].classes),
         );
         await prefs.setString(
           _prefsProfilesKey,
@@ -327,18 +338,57 @@ class NightModeBridge {
     if (targetIdx < 0) return null;
 
     final currentId = await getActiveProfileId();
+    final currentSched = await loadSchedule();
     final curIdx = profiles.indexWhere((p) => p.id == currentId);
+    final currentIsExams =
+        curIdx >= 0 && isExamsProfileName(profiles[curIdx].name);
     if (curIdx >= 0) {
+      // Never overwrite regular classes with empty/exam data when leaving Exams profile
       profiles[curIdx] = profiles[curIdx].copyWith(
-        schedule: await loadSchedule(),
-        classes: await loadClasses(),
+        schedule: currentSched,
+        classes: currentIsExams ? profiles[curIdx].classes : await loadClasses(),
       );
     }
 
-    final target = profiles[targetIdx];
+    var target = profiles[targetIdx];
+    final targetIsExams = isExamsProfileName(target.name);
+    var effectiveSched = target.schedule.copyWith(
+      useExamBedtime: currentSched.useExamBedtime,
+      examBedHour: currentSched.examBedHour,
+      examBedMinute: currentSched.examBedMinute,
+      examWakeHour: currentSched.examWakeHour,
+      examWakeMinute: currentSched.examWakeMinute,
+    );
+
+    if (targetIsExams) {
+      if (effectiveSched.useExamBedtime) {
+        // Apply custom Exam Bedtime & Wake-Up
+        effectiveSched = currentSched.copyWith(
+          bedHour: effectiveSched.examBedHour,
+          bedMinute: effectiveSched.examBedMinute,
+          wakeHour: effectiveSched.examWakeHour,
+          wakeMinute: effectiveSched.examWakeMinute,
+          examWeekPause: false,
+        );
+      } else {
+        // Use normal bedtime during exams
+        effectiveSched = currentSched.copyWith(examWeekPause: false);
+      }
+      target = target.copyWith(schedule: effectiveSched);
+      profiles[targetIdx] = target;
+    }
+
     await saveProfiles(profiles, activeId: target.id);
-    await saveAndSyncSchedule(target.schedule);
-    await saveAndSyncClasses(target.classes);
+    isExamsProfileNotifier.value = targetIsExams;
+    await saveAndSyncSchedule(effectiveSched);
+    try {
+      await _channel.invokeMethod('setExamsProfileActive', {
+        'active': targetIsExams,
+      });
+    } catch (_) {}
+    if (!targetIsExams) {
+      await saveAndSyncClasses(target.classes);
+    }
     return target;
   }
 
@@ -379,14 +429,263 @@ class NightModeBridge {
     }
   }
 
+  static Future<bool> hasCompletedOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_prefsOnboardingKey) ?? false;
+  }
+
+  static Future<void> setOnboardingCompleted(bool completed) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefsOnboardingKey, completed);
+  }
+
+  // --- Exams & Deadlines Hub ---
+
+  static bool isExamsProfileName(String name) {
+    final lower = name.toLowerCase();
+    return lower.contains('exam') || lower.contains('final');
+  }
+
+  static Future<bool> isActiveProfileExams() async {
+    final profiles = await loadProfiles();
+    final activeId = await getActiveProfileId();
+    bool isExams = false;
+    for (final p in profiles) {
+      if (p.id == activeId) {
+        isExams = isExamsProfileName(p.name);
+        break;
+      }
+    }
+    isExamsProfileNotifier.value = isExams;
+    return isExams;
+  }
+
+  static Future<ScheduleProfile> ensureExamsProfile() async {
+    final profiles = await loadProfiles();
+    for (final p in profiles) {
+      if (isExamsProfileName(p.name)) return p;
+    }
+    final currentSchedule = await loadSchedule();
+    final newProfile = ScheduleProfile(
+      id: 'prof_${DateTime.now().millisecondsSinceEpoch}',
+      name: 'Finals / Exams',
+      schedule: currentSchedule.copyWith(examWeekPause: false),
+      classes: const [],
+    );
+    profiles.add(newProfile);
+    await saveProfiles(profiles);
+    return newProfile;
+  }
+
+  static Future<List<ExamItem>> loadExams() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_prefsExamsKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = ExamItem.decodeList(raw);
+      list.sort((a, b) {
+        final da = a.startDateTime;
+        final db = b.startDateTime;
+        if (da == null && db == null) return 0;
+        if (da == null) return 1;
+        if (db == null) return -1;
+        return da.compareTo(db);
+      });
+      return list;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<void> saveAndSyncExams(List<ExamItem> exams) async {
+    final sorted = List<ExamItem>.from(exams)
+      ..sort((a, b) {
+        final da = a.startDateTime;
+        final db = b.startDateTime;
+        if (da == null && db == null) return 0;
+        if (da == null) return 1;
+        if (db == null) return -1;
+        return da.compareTo(db);
+      });
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefsExamsKey, ExamItem.encodeList(sorted));
+
+    // Only arm auto-delete when at least one exam is currently in the future.
+    // This prevents wiping an old/past admit card immediately after scanning it.
+    final now = DateTime.now();
+    final hasFutureExam = sorted.any((e) => !e.isFinishedAt(now));
+    await prefs.setBool(_prefsExamsAutoDeleteArmedKey, hasFutureExam);
+
+    try {
+      await _channel.invokeMethod('syncExams', {
+        'exams': sorted.map((e) => e.toJson()).toList(),
+      });
+    } catch (_) {}
+  }
+
+  /// Adds scanned or manual exams directly into the isolated Exams store
+  /// (ensuring the Exams profile exists), deduplicating by date + time + title.
+  /// Never touches regular Classes storage.
+  static Future<ScheduleProfile> addExamsToExamsProfile(
+    List<ExamItem> incoming, {
+    bool replace = false,
+  }) async {
+    final examsProfile = await ensureExamsProfile();
+    final existing = replace ? <ExamItem>[] : await loadExams();
+
+    final merged = List<ExamItem>.from(existing);
+    for (final item in incoming) {
+      final isDup = merged.any((e) =>
+          e.date == item.date &&
+          e.hour == item.hour &&
+          e.minute == item.minute &&
+          e.title.toLowerCase().trim() == item.title.toLowerCase().trim());
+      if (!isDup) {
+        merged.add(item);
+      }
+    }
+
+    await saveAndSyncExams(merged);
+    return examsProfile;
+  }
+
+  /// Automatically deletes the exams schedule once the last exam has finished,
+  /// ONLY if auto-delete was armed when upcoming exams were saved.
+  static Future<bool> cleanupExpiredExamsIfFinished({DateTime? now}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final armed = prefs.getBool(_prefsExamsAutoDeleteArmedKey) ?? false;
+    if (!armed) return false;
+
+    final exams = await loadExams();
+    if (exams.isEmpty) return false;
+
+    final ref = now ?? DateTime.now();
+    DateTime? latestEnd;
+    for (final exam in exams) {
+      final end = exam.endDateTime;
+      if (end != null && (latestEnd == null || end.isAfter(latestEnd))) {
+        latestEnd = end;
+      }
+    }
+
+    if (latestEnd != null && ref.isAfter(latestEnd)) {
+      await saveAndSyncExams([]);
+      return true;
+    }
+    return false;
+  }
+
+  /// Syncs the automatic switch from normal Classes to the Exams profile.
+  /// Triggered either by the native 1-hour-before-bedtime alarm on the night
+  /// before the first exam, or caught up locally when the app is opened after
+  /// that window.
+  static Future<bool> checkAndApplyExamAutoSwitch({DateTime? now}) async {
+    bool shouldSwitch = false;
+    try {
+      final nativePending = await _channel
+          .invokeMethod<bool>('consumePendingExamProfileSwitch');
+      if (nativePending == true) {
+        shouldSwitch = true;
+      }
+    } catch (_) {}
+
+    final exams = await loadExams();
+    if (exams.isEmpty) return false;
+
+    final ref = now ?? DateTime.now();
+    final upcoming = exams.where((e) => !e.isFinishedAt(ref)).toList();
+    if (upcoming.isEmpty) return false;
+
+    final firstExam = upcoming.first;
+    final firstStart = firstExam.startDateTime;
+    final prefs = await SharedPreferences.getInstance();
+    final lastSwitchedDate =
+        prefs.getString(_prefsLastExamAutoSwitchKey) ?? '';
+
+    if (!shouldSwitch &&
+        firstStart != null &&
+        lastSwitchedDate != firstExam.date) {
+      final isAlreadyExams = await isActiveProfileExams();
+      if (!isAlreadyExams) {
+        final sched = await loadSchedule();
+        final prevDay = firstStart.subtract(const Duration(days: 1));
+        final useWeekend = sched.weekendEnabled &&
+            sched.weekendDays.contains(prevDay.weekday);
+        final bedH = useWeekend ? sched.weekendBedHour : sched.bedHour;
+        final bedM = useWeekend ? sched.weekendBedMinute : sched.bedMinute;
+
+        final bedDateTime = bedH < 6
+            ? DateTime(
+                firstStart.year,
+                firstStart.month,
+                firstStart.day,
+                bedH,
+                bedM,
+              )
+            : DateTime(
+                prevDay.year,
+                prevDay.month,
+                prevDay.day,
+                bedH,
+                bedM,
+              );
+        final triggerTime = bedDateTime.subtract(const Duration(hours: 1));
+        if (!ref.isBefore(triggerTime)) {
+          shouldSwitch = true;
+        }
+      }
+    }
+
+    if (!shouldSwitch) return false;
+
+    final examsProfile = await ensureExamsProfile();
+    await prefs.setString(_prefsLastExamAutoSwitchKey, firstExam.date);
+    final activeId = await getActiveProfileId();
+    if (activeId != examsProfile.id) {
+      await switchProfile(examsProfile.id);
+    }
+    return true;
+  }
+
+  static Future<List<DeadlineItem>> loadDeadlines() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_prefsDeadlinesKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = DeadlineItem.decodeList(raw);
+      list.sort((a, b) {
+        if (a.completed != b.completed) return a.completed ? 1 : -1;
+        final da = a.dueDateTime;
+        final db = b.dueDateTime;
+        if (da == null && db == null) return 0;
+        if (da == null) return 1;
+        if (db == null) return -1;
+        return da.compareTo(db);
+      });
+      return list;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<void> saveDeadlines(List<DeadlineItem> items) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefsDeadlinesKey, DeadlineItem.encodeList(items));
+  }
+
   static Future<String> exportBackupJson() async {
     final schedule = await loadSchedule();
     final whitelist = await loadWhitelist();
     final classes = await loadClasses();
+    final exams = await loadExams();
+    final deadlines = await loadDeadlines();
     return const JsonEncoder.withIndent('  ').convert({
       'schedule': schedule.toJson(),
       'whitelist': whitelist.map((c) => c.toJson()).toList(),
       'classes': classes.map((c) => c.toJson()).toList(),
+      'exams': exams.map((e) => e.toJson()).toList(),
+      'deadlines': deadlines.map((d) => d.toJson()).toList(),
     });
   }
 
@@ -410,6 +709,18 @@ class NightModeBridge {
             .map((e) => ClassReminder.fromJson(e as Map<String, dynamic>))
             .toList();
         await saveAndSyncClasses(classes);
+      }
+      if (decoded['exams'] is List<dynamic>) {
+        final exams = (decoded['exams'] as List<dynamic>)
+            .map((e) => ExamItem.fromJson(e as Map<String, dynamic>))
+            .toList();
+        await saveAndSyncExams(exams);
+      }
+      if (decoded['deadlines'] is List<dynamic>) {
+        final deadlines = (decoded['deadlines'] as List<dynamic>)
+            .map((e) => DeadlineItem.fromJson(e as Map<String, dynamic>))
+            .toList();
+        await saveDeadlines(deadlines);
       }
       return true;
     } catch (_) {
