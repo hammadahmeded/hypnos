@@ -8,8 +8,8 @@ Designed for university students who want to protect their sleep, never miss a m
 
 ## Download Release APK
 
-- **1. Recommended (`arm64-v8a`, ~36 MB — fastest for modern Android phones):** [Download Hypnos-v1.0.0.1-arm64.apk](https://github.com/hammadahmeded/hypnos/releases/latest/download/Hypnos-v1.0.0.1-arm64.apk)
-- **2. Universal Fallback (~96 MB — download this if the 1st APK doesn't install on your device):** [Download Hypnos-v1.0.0.1-universal.apk](https://github.com/hammadahmeded/hypnos/releases/latest/download/Hypnos-v1.0.0.1-universal.apk)
+- **1. Recommended (`arm64-v8a`, ~37 MB — fastest for modern Android phones):** [Download Hypnos-v1.0.0.2-arm64.apk](https://github.com/hammadahmeded/hypnos/releases/latest/download/Hypnos-v1.0.0.2-arm64.apk)
+- **2. Universal Fallback (~97 MB — download this if the 1st APK doesn't install on your device):** [Download Hypnos-v1.0.0.2-universal.apk](https://github.com/hammadahmeded/hypnos/releases/latest/download/Hypnos-v1.0.0.2-universal.apk)
 - **All Releases & Changelogs:** [GitHub Releases](https://github.com/hammadahmeded/hypnos/releases)
 - **Package ID:** `com.hj.hypnos`
 - Install directly on Android (enable *"Install unknown apps"* if prompted).
@@ -27,7 +27,7 @@ Designed for university students who want to protect their sleep, never miss a m
 
 ### Anti-Snooze Wake-Up Alarm & Morning Briefing
 - **Math Puzzle Dismissal:** Wake-up alarm requires solving 3 Math problems (**Easy / Medium / Hard**) to silence — no snooze button.
-- **Post-Puzzle Morning Briefing:** Immediately after solving the alarm, displays a glanceable briefing card with your first exam or class today, total classes, deadlines due today, and last night's Clean Night / pickup stats.
+- **Post-Puzzle Morning Briefing & Launchpad:** Immediately after solving the alarm, displays a 3D-tiltable briefing card with your first exam or class today, total classes, deadlines due today, last night's Clean Night / pickup stats, and 1-tap **Morning Launchpad** shortcuts (**WhatsApp**, **Music**, or auto-launch preference).
 - **Alarm Anti-Cheat & Reliability:** Locks/restores alarm volume stream while ringing, supports **Gradual Volume Ramp**, custom alarm tones, vibration control, and lock-screen full-screen intent.
 - **5-Minute Wake-Up Check (Optional):** Prompts *"Still Awake?"* 5 minutes after dismissing the alarm; restarts the alarm if unconfirmed within 60 seconds.
 - **Auto-Link Wake-Up to First Class:** Automatically adjusts your morning wake-up alarm to a configurable lead time before your first scheduled class of the day.
@@ -57,7 +57,11 @@ Designed for university students who want to protect their sleep, never miss a m
   - **2×2 Compact Widget:** Next upcoming exam countdown, ongoing/next class, or bedtime at a glance.
   - **4×2 Today Timeline Widget:** Vertical list of up to 3 upcoming exams or classes for today.
 - **Sleep History & Consistency:** Tracks streak, 7-day consistency score (`/100`), estimated sleep debt, night pickups, and 7-day visual chart.
-- **Appearance:** Matte **Obsidian Lime** and **Pure AMOLED Black** themes.
+- **Automatic "Updated Timetable" Visual Diff:** Scanning a revised v2/v3 timetable over an existing schedule automatically highlights **Moved**, **Added**, and **Removed** classes so you can apply only what changed in one tap.
+- **Android "Share to Hypnos" (1-Tap PDF & Image Import):** Share any Admit Card or Timetable PDF/screenshot directly from WhatsApp, Chrome, or Files to Hypnos for instant offline rendering & OCR import.
+- **"Free Together" Friend Timetable Matcher (Offline QR + OCR):** Share your QR or scan a friend's Hypnos QR / timetable image via OCR to find shared free gaps across Mon–Fri without touching your own classes.
+- **Appearance & Custom Accent Themes:** Matte **Obsidian** and **Pure AMOLED Black** themes paired with 5 switchable **Accent Palettes** (*Electric Lime*, *Cyber Cyan*, *Violet Pulse*, *Crimson Night*, *Emerald Mint*) and interactive 3D tilt cards.
+- **Manual Check for Updates:** Opt-in GitHub Releases update checker in Settings (only connects when tapped).
 - **Calendar (`.ics`) & JSON Backup:** Export your classes, exams, and deadlines as standard `.ics` (for Google Calendar / Outlook) or full portable JSON backup.
 
 ---

@@ -17,6 +17,7 @@ class _MorningBriefing {
   final int deadlinesDueToday;
   final int nightPickups;
   final int nightPickupMinutes;
+  final String preferredLaunchAction;
 
   const _MorningBriefing({
     this.headlineTitle,
@@ -26,6 +27,7 @@ class _MorningBriefing {
     this.deadlinesDueToday = 0,
     this.nightPickups = 0,
     this.nightPickupMinutes = 0,
+    this.preferredLaunchAction = 'none',
   });
 }
 
@@ -210,6 +212,7 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
       final classes = await NightModeBridge.loadClasses();
       final exams = await NightModeBridge.loadExams();
       final deadlines = await NightModeBridge.loadDeadlines();
+      final sched = await NightModeBridge.loadSchedule();
       final status = await NightModeBridge.getStatus();
 
       final todayExams = exams
@@ -264,6 +267,7 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
         deadlinesDueToday: dueToday,
         nightPickups: status.tonightPickups,
         nightPickupMinutes: status.tonightPickupMinutes,
+        preferredLaunchAction: sched.morningLaunchAction,
       );
     } catch (_) {
       return const _MorningBriefing();
@@ -389,22 +393,26 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
                   _buildMathCard(),
                 const Spacer(),
                 if (_solvedState)
-                  TactilePress(
-                    onTap: widget.onSolved,
-                    child: Container(
-                      height: 50,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.accent,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Text(
-                        'Start My Day',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.onAccent,
-                        ),
+                  ShimmerGlowButton(
+                    onTap: () async {
+                      final action =
+                          _briefing?.preferredLaunchAction ?? 'none';
+                      widget.onSolved();
+                      if (action != 'none') {
+                        await NightModeBridge.launchMorningApp(action);
+                      }
+                    },
+                    child: Text(
+                      (_briefing?.preferredLaunchAction ?? 'none') == 'whatsapp'
+                          ? 'Start My Day & Open WhatsApp'
+                          : (_briefing?.preferredLaunchAction ?? 'none') ==
+                                  'music'
+                              ? 'Start My Day & Open Music'
+                              : 'Start My Day',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.onAccent,
                       ),
                     ),
                   )
@@ -425,139 +433,222 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
         ? 'Clean Night — 0 phone pickups'
         : '${b.nightPickups} pickup${b.nightPickups == 1 ? '' : 's'} (${b.nightPickupMinutes}m awake)';
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: const BoxDecoration(
-                  color: AppColors.accent,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.wb_sunny_outlined,
-                  size: 18,
-                  color: AppColors.onAccent,
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Text(
-                'MORNING BRIEFING',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.4,
-                  color: AppColors.accent,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            b.isExamHeadline
-                ? 'EXAM TODAY'
-                : (b.headlineTitle != null ? 'FIRST UP TODAY' : 'TODAY\'S SCHEDULE'),
-            style: const TextStyle(
-              fontSize: 10,
-              letterSpacing: 1.2,
-              color: AppColors.textMuted,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            b.headlineTitle ?? 'No classes scheduled today',
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          if (b.headlineMeta != null) ...[
-            const SizedBox(height: 3),
-            Text(
-              b.headlineMeta!,
-              style: TextStyle(
-                fontSize: 13,
-                color: b.isExamHeadline
-                    ? AppColors.accent
-                    : AppColors.accentBlue,
-              ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              const Icon(
-                Icons.nights_stay_outlined,
-                size: 16,
-                color: AppColors.accentBlue,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  sleepSummary,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (b.totalClassesToday > 0) ...[
-            const SizedBox(height: 8),
+    return Tilt3DCard(
+      glowColor: AppColors.accent,
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Row(
               children: [
-                const Icon(
-                  Icons.schedule_outlined,
-                  size: 16,
-                  color: AppColors.textSecondary,
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: const BoxDecoration(
+                    color: AppColors.accent,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.wb_sunny_outlined,
+                    size: 18,
+                    color: AppColors.onAccent,
+                  ),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  '${b.totalClassesToday} class${b.totalClassesToday == 1 ? '' : 'es'} scheduled today',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.textSecondary,
+                const SizedBox(width: 10),
+                const Text(
+                  'MORNING BRIEFING',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.4,
+                    color: AppColors.accent,
                   ),
                 ),
               ],
             ),
-          ],
-          if (b.deadlinesDueToday > 0) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
+            Text(
+              b.isExamHeadline
+                  ? 'EXAM TODAY'
+                  : (b.headlineTitle != null
+                      ? 'FIRST UP TODAY'
+                      : 'TODAY\'S SCHEDULE'),
+              style: const TextStyle(
+                fontSize: 10,
+                letterSpacing: 1.2,
+                color: AppColors.textMuted,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              b.headlineTitle ?? 'No classes scheduled today',
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            if (b.headlineMeta != null) ...[
+              const SizedBox(height: 3),
+              Text(
+                b.headlineMeta!,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: b.isExamHeadline
+                      ? AppColors.accent
+                      : AppColors.accentBlue,
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            const Divider(height: 1, color: AppColors.border),
+            const SizedBox(height: 12),
             Row(
               children: [
                 const Icon(
-                  Icons.assignment_late_outlined,
+                  Icons.nights_stay_outlined,
                   size: 16,
-                  color: AppColors.danger,
+                  color: AppColors.accentBlue,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  '${b.deadlinesDueToday} deadline${b.deadlinesDueToday == 1 ? '' : 's'} due today',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
+                Expanded(
+                  child: Text(
+                    sleepSummary,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (b.totalClassesToday > 0) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.schedule_outlined,
+                    size: 16,
+                    color: AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${b.totalClassesToday} class${b.totalClassesToday == 1 ? '' : 'es'} scheduled today',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (b.deadlinesDueToday > 0) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.assignment_late_outlined,
+                    size: 16,
                     color: AppColors.danger,
                   ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${b.deadlinesDueToday} deadline${b.deadlinesDueToday == 1 ? '' : 's'} due today',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.danger,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 14),
+            const Divider(height: 1, color: AppColors.border),
+            const SizedBox(height: 12),
+            const Text(
+              'MORNING LAUNCHPAD',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
+                color: AppColors.textMuted,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _launchpadChip(
+                    icon: Icons.chat_bubble_outline,
+                    label: 'WhatsApp',
+                    onTap: () async {
+                      widget.onSolved();
+                      await NightModeBridge.launchMorningApp('whatsapp');
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _launchpadChip(
+                    icon: Icons.music_note_outlined,
+                    label: 'Music',
+                    onTap: () async {
+                      widget.onSolved();
+                      await NightModeBridge.launchMorningApp('music');
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _launchpadChip(
+                    icon: Icons.calendar_today_outlined,
+                    label: 'Hypnos',
+                    onTap: widget.onSolved,
+                  ),
                 ),
               ],
             ),
           ],
-        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _launchpadChip({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return TactilePress(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, size: 16, color: AppColors.accentBlue),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

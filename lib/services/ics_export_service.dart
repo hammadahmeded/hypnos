@@ -17,7 +17,7 @@ class IcsExportService {
     final buf = StringBuffer()
       ..writeln('BEGIN:VCALENDAR')
       ..writeln('VERSION:2.0')
-      ..writeln('PRODID:-//Hypnos by H&J//Student Schedule 1.0.0.1//EN')
+      ..writeln('PRODID:-//Hypnos by H&J//Student Schedule 1.0.0.2//EN')
       ..writeln('CALSCALE:GREGORIAN')
       ..writeln('METHOD:PUBLISH')
       ..writeln('X-WR-CALNAME:Hypnos Schedule');

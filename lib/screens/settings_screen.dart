@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../models/night_schedule.dart';
 import '../services/ics_export_service.dart';
 import '../services/night_mode_bridge.dart';
+import '../services/update_check_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_components.dart';
 import '../widgets/time_picker_sheet.dart';
@@ -29,6 +30,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   NightSchedule _schedule = NightSchedule.defaults();
   bool _loading = true;
+  bool _checkingUpdate = false;
 
   @override
   void initState() {
@@ -66,6 +68,90 @@ class _SettingsScreenState extends State<SettingsScreen> {
         alarmToneTitle: picked.title,
       ),
     );
+  }
+
+  Future<void> _checkForUpdates() async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    try {
+      final res = await UpdateCheckService.checkForUpdates();
+      if (!mounted) return;
+      setState(() => _checkingUpdate = false);
+
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: Text(
+            res.hasUpdate
+                ? 'Update Available: v${res.latestVersion}'
+                : 'You\'re Up to Date',
+            style: const TextStyle(fontSize: 16, color: AppColors.textPrimary),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  res.hasUpdate
+                      ? 'Current: v${res.currentVersion}  →  Latest: v${res.latestVersion}'
+                      : 'Hypnos v${res.currentVersion} is the latest release on GitHub.',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                if (res.hasUpdate && res.releaseNotes.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    res.releaseNotes,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      height: 1.45,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text(
+                'Close',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+            ),
+            if (res.hasUpdate)
+              TextButton(
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  final url = res.arm64ApkUrl ??
+                      res.universalApkUrl ??
+                      res.releasePageUrl;
+                  await NightModeBridge.openExternalUrl(url);
+                },
+                child: const Text(
+                  'Download APK',
+                  style: TextStyle(color: AppColors.accent),
+                ),
+              ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _checkingUpdate = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not check for updates: $e'),
+            backgroundColor: AppColors.surface,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _exportBackup() async {
@@ -230,6 +316,118 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             selected: _schedule.themeMode == 'amoledBlack',
                             onTap: () => _update(
                               _schedule.copyWith(themeMode: 'amoledBlack'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Accent Palette',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: AppAccentTheme.values.map((palette) {
+                          final sel = _schedule.accentTheme == palette.name;
+                          return TactilePress(
+                            onTap: () => _update(
+                              _schedule.copyWith(accentTheme: palette.name),
+                            ),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: sel
+                                    ? AppColors.accentDim
+                                    : AppColors.background,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: sel
+                                      ? AppColors.accent
+                                      : AppColors.border,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 11,
+                                    height: 11,
+                                    decoration: BoxDecoration(
+                                      color: palette.swatch,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 7),
+                                  Text(
+                                    palette.label,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: sel
+                                          ? AppColors.accent
+                                          : AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Morning Launchpad (After Alarm)',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Auto-open an app when you tap Start My Day on your Morning Briefing',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          _ChoicePill(
+                            label: 'None',
+                            selected: _schedule.morningLaunchAction == 'none',
+                            onTap: () => _update(
+                              _schedule.copyWith(morningLaunchAction: 'none'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _ChoicePill(
+                            label: 'WhatsApp',
+                            selected:
+                                _schedule.morningLaunchAction == 'whatsapp',
+                            onTap: () => _update(
+                              _schedule.copyWith(
+                                morningLaunchAction: 'whatsapp',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _ChoicePill(
+                            label: 'Music',
+                            selected: _schedule.morningLaunchAction == 'music',
+                            onTap: () => _update(
+                              _schedule.copyWith(morningLaunchAction: 'music'),
                             ),
                           ),
                         ],
@@ -1156,6 +1354,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             vertical: 4,
                           ),
                           title: const Text(
+                            'Check for Updates (GitHub)',
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          subtitle: const Text(
+                            'Checks latest Hypnos release only when tapped',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          trailing: _checkingUpdate
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppColors.accent,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.system_update_outlined,
+                                  size: 18,
+                                  color: AppColors.accent,
+                                ),
+                          onTap: _checkingUpdate ? null : _checkForUpdates,
+                        ),
+                        const Divider(height: 1, color: AppColors.border),
+                        ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 4,
+                          ),
+                          title: const Text(
                             'Replay Setup Wizard',
                             style: TextStyle(
                               fontSize: 15,
@@ -1207,7 +1441,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   children: [
                     Text(
-                      'Hypnos v1.0.0.1',
+                      'Hypnos v1.0.0.2',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,

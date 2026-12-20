@@ -5,12 +5,14 @@ import '../models/class_reminder.dart';
 import '../models/night_schedule.dart';
 import '../services/exam_ocr_service.dart';
 import '../services/night_mode_bridge.dart';
+import '../services/timetable_diff_service.dart';
 import '../services/timetable_ocr_service.dart';
 import '../services/timetable_qr_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_components.dart';
 import '../widgets/time_picker_sheet.dart';
 import 'exams_hub_screen.dart';
+import 'free_together_screen.dart';
 
 class ClassesScreen extends StatefulWidget {
   const ClassesScreen({super.key});
@@ -823,6 +825,12 @@ class _ClassesScreenState extends State<ClassesScreen> {
     await _load();
   }
 
+  Future<void> _openFreeTogether() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const FreeTogetherScreen()),
+    );
+  }
+
   Future<void> _confirmClearAll() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -1052,6 +1060,49 @@ class _ClassesScreenState extends State<ClassesScreen> {
             ),
           ),
         );
+        return;
+      }
+
+      // If user already has classes, show Automatic Visual Diff (v2/v3 sheet scanner)
+      if (_classes.isNotEmpty) {
+        final diff = TimetableDiffService.computeDiff(
+          existing: _classes,
+          scanned: result.classes,
+        );
+        if (!diff.hasChanges) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'No timetable changes detected — your schedule is already up to date.',
+                ),
+              ),
+            );
+          }
+          return;
+        }
+        final updatedList = await showModalBottomSheet<List<ClassReminder>>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: AppColors.surface,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+          ),
+          builder: (_) => _TimetableDiffSheet(
+            existing: _classes,
+            diff: diff,
+          ),
+        );
+        if (updatedList != null) {
+          await _save(updatedList);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Timetable diff applied cleanly.'),
+              ),
+            );
+          }
+        }
         return;
       }
 
@@ -1488,6 +1539,31 @@ class _ClassesScreenState extends State<ClassesScreen> {
                                 color: _mutedToday
                                     ? AppColors.accentBlue
                                     : AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        TactilePress(
+                          onTap: _openFreeTogether,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.accentDim,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: AppColors.accent.withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: const Text(
+                              'Free Together',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.accent,
                               ),
                             ),
                           ),
@@ -3037,6 +3113,275 @@ class _ScanReviewSheetState extends State<_ScanReviewSheet> {
                       : AppColors.onAccent,
                 ),
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+class _TimetableDiffSheet extends StatefulWidget {
+  final List<ClassReminder> existing;
+  final TimetableDiffResult diff;
+
+  const _TimetableDiffSheet({
+    required this.existing,
+    required this.diff,
+  });
+
+  @override
+  State<_TimetableDiffSheet> createState() => _TimetableDiffSheetState();
+}
+
+class _TimetableDiffSheetState extends State<_TimetableDiffSheet> {
+  late final Set<String> _acceptMoves;
+  late final Set<String> _acceptAdds;
+  late final Set<String> _acceptRemoves;
+
+  @override
+  void initState() {
+    super.initState();
+    _acceptMoves = widget.diff.moved.map((m) => m.oldItem.id).toSet();
+    _acceptAdds = widget.diff.added.map((a) => a.id).toSet();
+    _acceptRemoves = widget.diff.removed.map((r) => r.id).toSet();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final totalSelected =
+        _acceptMoves.length + _acceptAdds.length + _acceptRemoves.length;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.84,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Timetable Changes Detected',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${widget.diff.moved.length} moved  •  ${widget.diff.added.length} added  •  ${widget.diff.removed.length} removed  •  ${widget.diff.unchanged.length} unchanged',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Expanded(
+                child: ListView(
+                  children: [
+                    if (widget.diff.moved.isNotEmpty) ...[
+                      const Text(
+                        'MOVED / UPDATED',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                          color: AppColors.accentBlue,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      ...widget.diff.moved.map((m) {
+                        final id = m.oldItem.id;
+                        return _diffTile(
+                          checked: _acceptMoves.contains(id),
+                          badge: 'MOVED',
+                          badgeColor: AppColors.accentBlue,
+                          title: m.newItem.title,
+                          subtitle: m.summaryChange(),
+                          onChanged: (v) => setState(() {
+                            if (v) {
+                              _acceptMoves.add(id);
+                            } else {
+                              _acceptMoves.remove(id);
+                            }
+                          }),
+                        );
+                      }),
+                      const SizedBox(height: 12),
+                    ],
+                    if (widget.diff.added.isNotEmpty) ...[
+                      const Text(
+                        'NEW CLASSES',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                          color: AppColors.accent,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      ...widget.diff.added.map((a) {
+                        final time = NightSchedule.formatTime(a.hour, a.minute);
+                        return _diffTile(
+                          checked: _acceptAdds.contains(a.id),
+                          badge: 'ADDED',
+                          badgeColor: AppColors.accent,
+                          title: a.title,
+                          subtitle: '$time${a.room.isNotEmpty ? '  •  Room ${a.room}' : ''}',
+                          onChanged: (v) => setState(() {
+                            if (v) {
+                              _acceptAdds.add(a.id);
+                            } else {
+                              _acceptAdds.remove(a.id);
+                            }
+                          }),
+                        );
+                      }),
+                      const SizedBox(height: 12),
+                    ],
+                    if (widget.diff.removed.isNotEmpty) ...[
+                      const Text(
+                        'NOT IN NEW SHEET',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                          color: AppColors.danger,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      ...widget.diff.removed.map((r) {
+                        final time = NightSchedule.formatTime(r.hour, r.minute);
+                        return _diffTile(
+                          checked: _acceptRemoves.contains(r.id),
+                          badge: 'REMOVE',
+                          badgeColor: AppColors.danger,
+                          title: r.title,
+                          subtitle: '$time${r.room.isNotEmpty ? '  •  Room ${r.room}' : ''}',
+                          onChanged: (v) => setState(() {
+                            if (v) {
+                              _acceptRemoves.add(r.id);
+                            } else {
+                              _acceptRemoves.remove(r.id);
+                            }
+                          }),
+                        );
+                      }),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              ShimmerGlowButton(
+                height: 46,
+                onTap: totalSelected == 0
+                    ? null
+                    : () {
+                        final merged = TimetableDiffService.applyDiff(
+                          existing: widget.existing,
+                          diff: widget.diff,
+                          acceptedMoveIds: _acceptMoves,
+                          acceptedAddIds: _acceptAdds,
+                          acceptedRemoveIds: _acceptRemoves,
+                        );
+                        Navigator.pop(context, merged);
+                      },
+                child: Text(
+                  'Apply $totalSelected Change${totalSelected == 1 ? '' : 's'}',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: totalSelected == 0
+                        ? AppColors.textMuted
+                        : AppColors.onAccent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _diffTile({
+    required bool checked,
+    required String badge,
+    required Color badgeColor,
+    required String title,
+    required String subtitle,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: checked
+              ? badgeColor.withValues(alpha: 0.45)
+              : AppColors.border,
+        ),
+      ),
+      child: Row(
+        children: [
+          Checkbox(
+            value: checked,
+            activeColor: badgeColor,
+            checkColor: AppColors.onAccent,
+            onChanged: (v) => onChanged(v ?? false),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: badgeColor.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: Text(
+                        badge,
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: badgeColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        title,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

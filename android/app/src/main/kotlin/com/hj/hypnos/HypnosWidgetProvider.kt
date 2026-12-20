@@ -50,6 +50,12 @@ class HypnosWidgetProvider : AppWidgetProvider() {
             "Weekend unlocked. Recharge your sleep debt before the week resets."
         )
 
+        internal fun dailyAfterUniQuote(cal: Calendar): String =
+            dailyQuote(AFTER_UNI_QUOTES, cal, salt = 31L)
+
+        internal fun dailyWeekendQuote(cal: Calendar): String =
+            dailyQuote(WEEKEND_QUOTES, cal, salt = 77L)
+
         private fun dailyQuote(pool: List<String>, cal: Calendar, salt: Long): String {
             val daySeed = cal.get(Calendar.YEAR) * 1000L + cal.get(Calendar.DAY_OF_YEAR) + salt
             val shuffled = pool.toMutableList()

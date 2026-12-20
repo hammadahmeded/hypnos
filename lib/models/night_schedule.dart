@@ -39,6 +39,8 @@ class NightSchedule {
   final bool wakeUpCheckEnabled;
   final bool examWeekPause;
   final String themeMode;
+  final String accentTheme;
+  final String morningLaunchAction;
   final bool windDownMediaPause;
   final bool useExamBedtime;
   final int examBedHour;
@@ -76,6 +78,8 @@ class NightSchedule {
     this.wakeUpCheckEnabled = false,
     this.examWeekPause = false,
     this.themeMode = 'obsidianLime',
+    this.accentTheme = 'electricLime',
+    this.morningLaunchAction = 'none',
     this.windDownMediaPause = false,
     this.useExamBedtime = false,
     this.examBedHour = 23,
@@ -140,6 +144,8 @@ class NightSchedule {
     bool? wakeUpCheckEnabled,
     bool? examWeekPause,
     String? themeMode,
+    String? accentTheme,
+    String? morningLaunchAction,
     bool? windDownMediaPause,
     bool? useExamBedtime,
     int? examBedHour,
@@ -179,6 +185,8 @@ class NightSchedule {
       wakeUpCheckEnabled: wakeUpCheckEnabled ?? this.wakeUpCheckEnabled,
       examWeekPause: examWeekPause ?? this.examWeekPause,
       themeMode: themeMode ?? this.themeMode,
+      accentTheme: accentTheme ?? this.accentTheme,
+      morningLaunchAction: morningLaunchAction ?? this.morningLaunchAction,
       windDownMediaPause: windDownMediaPause ?? this.windDownMediaPause,
       useExamBedtime: useExamBedtime ?? this.useExamBedtime,
       examBedHour: examBedHour ?? this.examBedHour,
@@ -218,6 +226,8 @@ class NightSchedule {
         'wakeUpCheckEnabled': wakeUpCheckEnabled,
         'examWeekPause': examWeekPause,
         'themeMode': themeMode,
+        'accentTheme': accentTheme,
+        'morningLaunchAction': morningLaunchAction,
         'windDownMediaPause': windDownMediaPause,
         'useExamBedtime': useExamBedtime,
         'examBedHour': examBedHour,
@@ -268,6 +278,8 @@ class NightSchedule {
       wakeUpCheckEnabled: json['wakeUpCheckEnabled'] as bool? ?? false,
       examWeekPause: json['examWeekPause'] as bool? ?? false,
       themeMode: safeTheme,
+      accentTheme: json['accentTheme'] as String? ?? 'electricLime',
+      morningLaunchAction: json['morningLaunchAction'] as String? ?? 'none',
       windDownMediaPause: json['windDownMediaPause'] as bool? ?? false,
       useExamBedtime: json['useExamBedtime'] as bool? ?? false,
       examBedHour: json['examBedHour'] as int? ?? 23,

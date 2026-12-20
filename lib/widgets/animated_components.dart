@@ -509,3 +509,264 @@ class _AmbientGlowCardState extends State<AmbientGlowCard>
     );
   }
 }
+
+
+/// Interactive 3D perspective card that smoothly tilts toward the user's touch
+/// with a subtle specular highlight sheen and soft elevation shadow.
+class Tilt3DCard extends StatefulWidget {
+  final Widget child;
+  final BorderRadius borderRadius;
+  final Color? glowColor;
+  final double maxTilt;
+
+  const Tilt3DCard({
+    super.key,
+    required this.child,
+    this.borderRadius = const BorderRadius.all(Radius.circular(18)),
+    this.glowColor,
+    this.maxTilt = 0.085,
+  });
+
+  @override
+  State<Tilt3DCard> createState() => _Tilt3DCardState();
+}
+
+class _Tilt3DCardState extends State<Tilt3DCard> {
+  double _dx = 0;
+  double _dy = 0;
+  bool _touching = false;
+
+  void _updateTilt(Offset localPos, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+    final nx = ((localPos.dx / size.width) - 0.5) * 2.0;
+    final ny = ((localPos.dy / size.height) - 0.5) * 2.0;
+    setState(() {
+      _dx = nx.clamp(-1.0, 1.0);
+      _dy = ny.clamp(-1.0, 1.0);
+      _touching = true;
+    });
+  }
+
+  void _resetTilt() {
+    if (!_touching && _dx == 0 && _dy == 0) return;
+    setState(() {
+      _dx = 0;
+      _dy = 0;
+      _touching = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final glow = widget.glowColor ?? AppColors.accent;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onPanDown: (d) => _updateTilt(
+            d.localPosition,
+            Size(constraints.maxWidth, constraints.hasBoundedHeight ? constraints.maxHeight : 180),
+          ),
+          onPanUpdate: (d) => _updateTilt(
+            d.localPosition,
+            Size(constraints.maxWidth, constraints.hasBoundedHeight ? constraints.maxHeight : 180),
+          ),
+          onPanEnd: (_) => _resetTilt(),
+          onPanCancel: _resetTilt,
+          child: TweenAnimationBuilder<Offset>(
+            tween: Tween(begin: Offset.zero, end: Offset(_dx, _dy)),
+            duration: Duration(milliseconds: _touching ? 80 : 320),
+            curve: Curves.easeOutCubic,
+            builder: (context, offset, child) {
+              final matrix = Matrix4.identity()
+                ..setEntry(3, 2, 0.0014)
+                ..rotateX(-offset.dy * widget.maxTilt)
+                ..rotateY(offset.dx * widget.maxTilt);
+              return Transform(
+                alignment: Alignment.center,
+                transform: matrix,
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: widget.borderRadius,
+                    boxShadow: [
+                      BoxShadow(
+                        color: glow.withValues(alpha: _touching ? 0.16 : 0.05),
+                        blurRadius: _touching ? 26 : 14,
+                        offset: Offset(-offset.dx * 8, 8 - offset.dy * 4),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: widget.borderRadius,
+                    child: Stack(
+                      children: [
+                        child!,
+                        if (_touching)
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: RadialGradient(
+                                    center: Alignment(offset.dx * 0.8, offset.dy * 0.8),
+                                    radius: 1.15,
+                                    colors: [
+                                      glow.withValues(alpha: 0.12),
+                                      Colors.transparent,
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+            child: widget.child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Animated primary button with a subtle traveling light sheen.
+class ShimmerGlowButton extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final double height;
+  final BorderRadius borderRadius;
+
+  const ShimmerGlowButton({
+    super.key,
+    required this.child,
+    required this.onTap,
+    this.height = 50,
+    this.borderRadius = const BorderRadius.all(Radius.circular(14)),
+  });
+
+  @override
+  State<ShimmerGlowButton> createState() => _ShimmerGlowButtonState();
+}
+
+class _ShimmerGlowButtonState extends State<ShimmerGlowButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2800),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TactilePress(
+      onTap: widget.onTap,
+      child: AnimatedBuilder(
+        animation: _ctrl,
+        builder: (context, child) {
+          final slide = _ctrl.value * 3.0 - 1.0;
+          return Container(
+            height: widget.height,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: widget.onTap == null ? AppColors.border : AppColors.accent,
+              borderRadius: widget.borderRadius,
+              boxShadow: widget.onTap == null
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: AppColors.accent.withValues(alpha: 0.24),
+                        blurRadius: 18,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+            ),
+            child: ClipRRect(
+              borderRadius: widget.borderRadius,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (widget.onTap != null)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment(slide - 0.5, -1),
+                              end: Alignment(slide + 0.5, 1),
+                              colors: [
+                                Colors.transparent,
+                                Colors.white.withValues(alpha: 0.22),
+                                Colors.transparent,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  child!,
+                ],
+              ),
+            ),
+          );
+        },
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Compact animated status pill with breathing dot for LIVE / ARMED / DND states.
+class NeonStatusPill extends StatelessWidget {
+  final String label;
+  final Color color;
+  final bool pulsing;
+
+  const NeonStatusPill({
+    super.key,
+    required this.label,
+    this.color = AppColors.accent,
+    this.pulsing = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.42)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PulseDot(color: color, active: pulsing, size: 6),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.0,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

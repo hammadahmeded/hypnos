@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/class_reminder.dart';
 import '../models/exam_item.dart';
+import '../models/friend_timetable.dart';
 import '../models/night_schedule.dart';
 import '../theme/app_theme.dart';
 
@@ -80,16 +81,79 @@ class NightModeBridge {
   static const _prefsExamsAutoDeleteArmedKey = 'hypnos_exams_auto_delete_armed_v1';
   static const _prefsDeadlinesKey = 'hypnos_deadlines_v1';
   static const _prefsOnboardingKey = 'hypnos_onboarding_done_v1';
+  static const _prefsFriendsKey = 'hypnos_friends_v1';
   static const _prefsLastExamAutoSwitchKey = 'hypnos_last_exam_auto_switch_date_v1';
   static const _prefsProfilesKey = 'hypnos_profiles_v1';
   static const _prefsActiveProfileKey = 'hypnos_active_profile_v1';
 
-  static void setOpenPuzzleHandler(VoidCallback onOpenPuzzle) {
+  static VoidCallback? _openPuzzleHandler;
+  static void Function(String path)? _sharedImportHandler;
+  static bool _channelHandlerRegistered = false;
+
+  static void _ensureMethodCallHandler() {
+    if (_channelHandlerRegistered) return;
+    _channelHandlerRegistered = true;
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'openPuzzle') {
-        onOpenPuzzle();
+        _openPuzzleHandler?.call();
+      } else if (call.method == 'openSharedImport') {
+        final path = call.arguments as String?;
+        if (path != null && path.isNotEmpty) {
+          _sharedImportHandler?.call(path);
+        }
       }
     });
+  }
+
+  static void setOpenPuzzleHandler(VoidCallback onOpenPuzzle) {
+    _openPuzzleHandler = onOpenPuzzle;
+    _ensureMethodCallHandler();
+  }
+
+  static void setSharedImportHandler(void Function(String path) onSharedImport) {
+    _sharedImportHandler = onSharedImport;
+    _ensureMethodCallHandler();
+  }
+
+  static Future<String?> consumePendingSharedImport() async {
+    try {
+      return await _channel.invokeMethod<String>('consumePendingSharedImport');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<bool> launchMorningApp(String target) async {
+    try {
+      return await _channel.invokeMethod<bool>('launchApp', {'target': target}) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> openExternalUrl(String url) async {
+    try {
+      return await _channel.invokeMethod<bool>('openUrl', {'url': url}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<List<FriendTimetable>> loadFriends() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_prefsFriendsKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      return FriendTimetable.decodeList(raw);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<void> saveFriends(List<FriendTimetable> friends) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefsFriendsKey, FriendTimetable.encodeList(friends));
   }
 
   static Future<NightSchedule> loadSchedule() async {
@@ -101,6 +165,7 @@ class NightModeBridge {
     try {
       final sched = NightSchedule.decode(raw);
       AppTheme.setMode(AppTheme.parseMode(sched.themeMode));
+      AppTheme.setAccent(AppTheme.parseAccent(sched.accentTheme));
       return sched;
     } catch (_) {
       return NightSchedule.defaults();
@@ -111,6 +176,7 @@ class NightModeBridge {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefsScheduleKey, schedule.encode());
     AppTheme.setMode(AppTheme.parseMode(schedule.themeMode));
+    AppTheme.setAccent(AppTheme.parseAccent(schedule.accentTheme));
     await _syncCurrentIntoActiveProfile(schedule: schedule);
     await _channel.invokeMethod('syncSchedule', schedule.toJson());
   }

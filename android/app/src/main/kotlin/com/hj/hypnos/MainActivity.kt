@@ -4,13 +4,20 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowManager
+import java.io.File
+import java.io.FileOutputStream
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -20,6 +27,7 @@ class MainActivity : FlutterActivity() {
     private val channelName = "com.hj.hypnos/night_mode"
     private var methodChannel: MethodChannel? = null
     private var pendingToneResult: MethodChannel.Result? = null
+    private var pendingSharedImagePath: String? = null
 
     companion object {
         private const val REQ_PICK_RINGTONE = 5001
@@ -30,6 +38,7 @@ class MainActivity : FlutterActivity() {
         configureLockScreenFlags()
         NightModeNotifications.ensureChannels(this)
         NightPickupMonitor.register(applicationContext)
+        handleIncomingShareIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -37,6 +46,71 @@ class MainActivity : FlutterActivity() {
         setIntent(intent)
         if (shouldOpenPuzzle(intent)) {
             methodChannel?.invokeMethod("openPuzzle", null)
+        }
+        handleIncomingShareIntent(intent)
+    }
+
+    private fun handleIncomingShareIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        val mime = intent.type ?: ""
+        @Suppress("DEPRECATION")
+        val uri: Uri? = intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        if (uri == null) return
+
+        val savedPath = when {
+            mime == "application/pdf" || uri.toString().lowercase().endsWith(".pdf") ->
+                renderSharedPdfToImage(uri)
+            mime.startsWith("image/") ->
+                copySharedImageToCache(uri)
+            else -> null
+        } ?: return
+
+        pendingSharedImagePath = savedPath
+        methodChannel?.invokeMethod("openSharedImport", savedPath)
+    }
+
+    private fun copySharedImageToCache(uri: Uri): String? {
+        return try {
+            val outFile = File(cacheDir, "shared_import_${System.currentTimeMillis()}.png")
+            contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(outFile).use { output ->
+                    input.copyTo(output)
+                }
+            } ?: return null
+            outFile.absolutePath
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun renderSharedPdfToImage(uri: Uri): String? {
+        var pfd: ParcelFileDescriptor? = null
+        var renderer: PdfRenderer? = null
+        return try {
+            pfd = contentResolver.openFileDescriptor(uri, "r") ?: return null
+            renderer = PdfRenderer(pfd)
+            if (renderer.pageCount <= 0) return null
+            val page = renderer.openPage(0)
+            val targetWidth = 2200
+            val scale = targetWidth.toFloat() / page.width.coerceAtLeast(1)
+            val targetHeight = (page.height * scale).toInt().coerceAtLeast(1)
+            val bitmap = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(Color.WHITE)
+            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+            page.close()
+
+            val outFile = File(cacheDir, "shared_pdf_${System.currentTimeMillis()}.png")
+            FileOutputStream(outFile).use { fos ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 95, fos)
+            }
+            bitmap.recycle()
+            outFile.absolutePath
+        } catch (_: Exception) {
+            null
+        } finally {
+            try { renderer?.close() } catch (_: Exception) {}
+            try { pfd?.close() } catch (_: Exception) {}
         }
     }
 
@@ -188,6 +262,31 @@ class MainActivity : FlutterActivity() {
                             NightModeStorage.setPendingExamProfileSwitch(this@MainActivity, false)
                         }
                         result.success(pending)
+                    }
+
+                    "consumePendingSharedImport" -> {
+                        val path = pendingSharedImagePath
+                        pendingSharedImagePath = null
+                        result.success(path)
+                    }
+
+                    "launchApp" -> {
+                        val target = call.argument<String>("target") ?: ""
+                        val ok = launchMorningTarget(target)
+                        result.success(ok)
+                    }
+
+                    "openUrl" -> {
+                        val url = call.argument<String>("url") ?: ""
+                        try {
+                            val viewIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(viewIntent)
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
                     }
 
                     "muteClassesToday" -> {
@@ -360,6 +459,44 @@ class MainActivity : FlutterActivity() {
     private fun shouldOpenPuzzle(intent: Intent?): Boolean {
         val fromExtra = intent?.getBooleanExtra(AlarmService.EXTRA_OPEN_PUZZLE, false) == true
         return fromExtra || NightModeStorage.isAlarmRinging(this)
+    }
+
+    private fun launchMorningTarget(target: String): Boolean {
+        return try {
+            when (target.lowercase()) {
+                "whatsapp" -> {
+                    val launch = packageManager.getLaunchIntentForPackage("com.whatsapp")
+                        ?: packageManager.getLaunchIntentForPackage("com.whatsapp.w4b")
+                    if (launch != null) {
+                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(launch)
+                        true
+                    } else {
+                        false
+                    }
+                }
+                "music" -> {
+                    val launch = packageManager.getLaunchIntentForPackage("com.spotify.music")
+                        ?: packageManager.getLaunchIntentForPackage("com.google.android.apps.youtube.music")
+                        ?: Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC)
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(launch)
+                    true
+                }
+                else -> {
+                    val launch = packageManager.getLaunchIntentForPackage(target)
+                    if (launch != null) {
+                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(launch)
+                        true
+                    } else {
+                        false
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun configureLockScreenFlags() {
