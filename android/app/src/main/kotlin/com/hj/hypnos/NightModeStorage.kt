@@ -41,6 +41,9 @@ object NightModeStorage {
     private const val KEY_WAKE_UP_CHECK = "wake_up_check_enabled"
     private const val KEY_EXAM_WEEK_PAUSE = "exam_week_pause"
     private const val KEY_WIND_DOWN_MEDIA = "wind_down_media_pause"
+    private const val KEY_ROOMMATE_SAFE_ALARM = "roommate_safe_alarm"
+    private const val KEY_ROOMMATE_SAFE_GRACE_SEC = "roommate_safe_grace_sec"
+    private const val KEY_TIMELINE_DAY_OFFSET = "widget_timeline_day_offset"
     private const val KEY_SAVED_MEDIA_VOL = "saved_media_volume"
     private const val KEY_NAP_END_MILLIS = "nap_end_millis"
     private const val KEY_TONIGHT_PICKUPS = "tonight_pickups"
@@ -243,7 +246,9 @@ object NightModeStorage {
         classLeadMinutes: Int = 15,
         wakeUpCheckEnabled: Boolean = false,
         examWeekPause: Boolean = false,
-        windDownMediaPause: Boolean = false
+        windDownMediaPause: Boolean = false,
+        roommateSafeAlarm: Boolean = false,
+        roommateSafeGraceSeconds: Int = 45
     ) {
         prefs(context).edit()
             .putBoolean(KEY_ENABLED, enabled)
@@ -273,6 +278,8 @@ object NightModeStorage {
             .putBoolean(KEY_WAKE_UP_CHECK, wakeUpCheckEnabled)
             .putBoolean(KEY_EXAM_WEEK_PAUSE, examWeekPause)
             .putBoolean(KEY_WIND_DOWN_MEDIA, windDownMediaPause)
+            .putBoolean(KEY_ROOMMATE_SAFE_ALARM, roommateSafeAlarm)
+            .putInt(KEY_ROOMMATE_SAFE_GRACE_SEC, roommateSafeGraceSeconds.coerceIn(15, 120))
             .apply()
     }
 
@@ -587,5 +594,18 @@ object NightModeStorage {
 
     fun setExamsProfileActive(context: Context, active: Boolean) {
         prefs(context).edit().putBoolean(KEY_EXAMS_PROFILE_ACTIVE, active).apply()
+    }
+
+    fun isRoommateSafeAlarm(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ROOMMATE_SAFE_ALARM, false)
+
+    fun getRoommateSafeGraceSeconds(context: Context): Int =
+        prefs(context).getInt(KEY_ROOMMATE_SAFE_GRACE_SEC, 45).coerceIn(15, 120)
+
+    fun getTimelineDayOffset(context: Context): Int =
+        prefs(context).getInt(KEY_TIMELINE_DAY_OFFSET, 0).coerceIn(0, 6)
+
+    fun setTimelineDayOffset(context: Context, offset: Int) {
+        prefs(context).edit().putInt(KEY_TIMELINE_DAY_OFFSET, offset.coerceIn(0, 6)).apply()
     }
 }

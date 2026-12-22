@@ -97,6 +97,18 @@ class HypnosWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_root, launchPi)
 
+            val dndPi = PendingIntent.getBroadcast(
+                context,
+                8101,
+                Intent(context, NightModeReceiver::class.java).apply {
+                    action = NightModeScheduler.ACTION_WIDGET_TOGGLE_DND
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val dndActive = NightModeStorage.isDndActive(context)
+            views.setTextViewText(R.id.widget_btn_dnd, if (dndActive) "DND ON" else "DND")
+            views.setOnClickPendingIntent(R.id.widget_btn_dnd, dndPi)
+
             val cal = Calendar.getInstance()
             val todayIso = when (cal.get(Calendar.DAY_OF_WEEK)) {
                 Calendar.MONDAY -> 1

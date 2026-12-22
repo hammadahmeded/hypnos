@@ -27,9 +27,24 @@
             android:id="@+id/widget_bedtime_status"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
             android:text="Bedtime 23:00"
             android:textColor="#5B9EFF"
             android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_btn_dnd"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="#252915"
+            android:paddingLeft="8dp"
+            android:paddingTop="3dp"
+            android:paddingRight="8dp"
+            android:paddingBottom="3dp"
+            android:text="DND"
+            android:textColor="#D4F440"
+            android:textSize="10sp"
             android:textStyle="bold" />
     </LinearLayout>
 

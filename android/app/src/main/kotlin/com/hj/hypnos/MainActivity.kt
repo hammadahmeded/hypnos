@@ -181,6 +181,8 @@ class MainActivity : FlutterActivity() {
                         val wakeUpCheckEnabled = call.argument<Boolean>("wakeUpCheckEnabled") ?: false
                         val examWeekPause = call.argument<Boolean>("examWeekPause") ?: false
                         val windDownMediaPause = call.argument<Boolean>("windDownMediaPause") ?: false
+                        val roommateSafeAlarm = call.argument<Boolean>("roommateSafeAlarm") ?: false
+                        val roommateSafeGraceSeconds = call.argument<Int>("roommateSafeGraceSeconds") ?: 45
 
                         NightModeStorage.saveSchedule(
                             this@MainActivity,
@@ -210,7 +212,9 @@ class MainActivity : FlutterActivity() {
                             classLeadMinutes,
                             wakeUpCheckEnabled,
                             examWeekPause,
-                            windDownMediaPause
+                            windDownMediaPause,
+                            roommateSafeAlarm,
+                            roommateSafeGraceSeconds
                         )
                         if (!enabled) {
                             DndController.disableBedtimeDnd(this@MainActivity)
@@ -287,6 +291,11 @@ class MainActivity : FlutterActivity() {
                         } catch (_: Exception) {
                             result.success(false)
                         }
+                    }
+
+                    "notifyPuzzleInteraction" -> {
+                        AlarmService.extendRoommateGrace(this@MainActivity)
+                        result.success(true)
                     }
 
                     "muteClassesToday" -> {

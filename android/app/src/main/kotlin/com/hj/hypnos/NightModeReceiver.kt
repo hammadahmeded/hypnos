@@ -92,6 +92,43 @@ class NightModeReceiver : BroadcastReceiver() {
                 NightModeStorage.setNapEndMillis(context, 0L)
                 DndController.disableClassDnd(context)
                 AlarmService.start(context)
+                HypnosWidgetProvider.updateAll(context)
+            }
+
+            NightModeScheduler.ACTION_WIDGET_TOGGLE_DND -> {
+                if (NightModeStorage.isDndActive(context)) {
+                    DndController.disableBedtimeDnd(context)
+                } else {
+                    DndController.enableBedtimeDnd(context)
+                }
+                HypnosWidgetProvider.updateAll(context)
+            }
+
+            NightModeScheduler.ACTION_WIDGET_TOGGLE_NAP -> {
+                val now = System.currentTimeMillis()
+                if (NightModeStorage.getNapEndMillis(context) > now) {
+                    NightModeScheduler.cancelPowerNap(context)
+                } else {
+                    NightModeScheduler.startPowerNap(context, 20)
+                }
+                HypnosWidgetProvider.updateAll(context)
+            }
+
+            NightModeScheduler.ACTION_WIDGET_TIMELINE_PREV -> {
+                val cur = NightModeStorage.getTimelineDayOffset(context)
+                NightModeStorage.setTimelineDayOffset(context, (cur - 1).coerceAtLeast(0))
+                HypnosTimelineWidgetProvider.updateAll(context)
+            }
+
+            NightModeScheduler.ACTION_WIDGET_TIMELINE_NEXT -> {
+                val cur = NightModeStorage.getTimelineDayOffset(context)
+                NightModeStorage.setTimelineDayOffset(context, (cur + 1).coerceAtMost(6))
+                HypnosTimelineWidgetProvider.updateAll(context)
+            }
+
+            NightModeScheduler.ACTION_WIDGET_TIMELINE_TODAY -> {
+                NightModeStorage.setTimelineDayOffset(context, 0)
+                HypnosTimelineWidgetProvider.updateAll(context)
             }
 
             NightModeScheduler.ACTION_EXAM_AUTO_SWITCH -> {

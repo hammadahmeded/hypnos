@@ -14,14 +14,41 @@
         android:orientation="horizontal">
 
         <TextView
+            android:id="@+id/timeline_btn_prev"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingLeft="6dp"
+            android:paddingTop="2dp"
+            android:paddingRight="8dp"
+            android:paddingBottom="2dp"
+            android:text="‹"
+            android:textColor="#D4F440"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/timeline_header_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:letterSpacing="0.12"
+            android:letterSpacing="0.1"
             android:text="HYPNOS  •  TODAY"
             android:textColor="#D4F440"
             android:textSize="10.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/timeline_btn_next"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:paddingLeft="8dp"
+            android:paddingTop="2dp"
+            android:paddingRight="6dp"
+            android:paddingBottom="2dp"
+            android:text="›"
+            android:textColor="#D4F440"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
         <TextView
@@ -30,7 +57,7 @@
             android:layout_height="wrap_content"
             android:text="Bed 23:00"
             android:textColor="#5B9EFF"
-            android:textSize="11sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -42,128 +69,173 @@
         android:gravity="center_vertical"
         android:text="No more classes or exams today. Tap to view schedule."
         android:textColor="#9AA0A6"
-        android:textSize="12.5sp"
+        android:textSize="12sp"
         android:visibility="gone" />
 
-    <!-- Row 1 -->
     <LinearLayout
-        android:id="@+id/timeline_row_1"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <!-- Row 1 -->
+        <LinearLayout
+            android:id="@+id/timeline_row_1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/timeline_time_1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="08:30"
+                android:textColor="#D4F440"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/timeline_title_1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Class 1"
+                android:textColor="#F2F3F5"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/timeline_badge_1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Room"
+                android:textColor="#5B9EFF"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Row 2 -->
+        <LinearLayout
+            android:id="@+id/timeline_row_2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/timeline_time_2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="10:00"
+                android:textColor="#D4F440"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/timeline_title_2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Class 2"
+                android:textColor="#F2F3F5"
+                android:textSize="12.5sp" />
+
+            <TextView
+                android:id="@+id/timeline_badge_2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Room"
+                android:textColor="#9AA0A6"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Row 3 -->
+        <LinearLayout
+            android:id="@+id/timeline_row_3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/timeline_time_3"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="13:15"
+                android:textColor="#D4F440"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/timeline_title_3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Class 3"
+                android:textColor="#F2F3F5"
+                android:textSize="12.5sp" />
+
+            <TextView
+                android:id="@+id/timeline_badge_3"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Room"
+                android:textColor="#9AA0A6"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Interactive Quick-Action Bar -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
+        android:layout_marginTop="8dp"
         android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/timeline_time_1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="08:30"
-            android:textColor="#D4F440"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/timeline_title_1"
+            android:id="@+id/timeline_btn_dnd"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="Class 1"
-            android:textColor="#F2F3F5"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/timeline_badge_1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Room"
+            android:background="#172233"
+            android:gravity="center"
+            android:paddingTop="5dp"
+            android:paddingBottom="5dp"
+            android:text="DND: Off"
             android:textColor="#5B9EFF"
-            android:textSize="11sp" />
-    </LinearLayout>
-
-    <!-- Row 2 -->
-    <LinearLayout
-        android:id="@+id/timeline_row_2"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="7dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/timeline_time_2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="10:00"
-            android:textColor="#D4F440"
-            android:textSize="12sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/timeline_title_2"
+            android:id="@+id/timeline_btn_nap"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_marginEnd="8dp"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="Class 2"
-            android:textColor="#F2F3F5"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/timeline_badge_2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Room"
-            android:textColor="#9AA0A6"
-            android:textSize="11sp" />
-    </LinearLayout>
-
-    <!-- Row 3 -->
-    <LinearLayout
-        android:id="@+id/timeline_row_3"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="7dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/timeline_time_3"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="13:15"
+            android:background="#252915"
+            android:gravity="center"
+            android:paddingTop="5dp"
+            android:paddingBottom="5dp"
+            android:text="20m Power Nap"
             android:textColor="#D4F440"
-            android:textSize="12sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/timeline_title_3"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="Class 3"
-            android:textColor="#F2F3F5"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/timeline_badge_3"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Room"
-            android:textColor="#9AA0A6"
-            android:textSize="11sp" />
     </LinearLayout>
 
 </LinearLayout>

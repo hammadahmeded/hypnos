@@ -437,6 +437,98 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 22),
+              const _SectionHeader('HOSTEL / ROOMMATE-SAFE ALARM'),
+              const SizedBox(height: 10),
+              StaggeredEntrance(
+                index: 1,
+                child: _Card(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'Vibration-First Escalation (Optional)',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'Starts with silent escalating vibration so you don\'t wake roommates; ramps in audio only if unsolved.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        value: _schedule.roommateSafeAlarm,
+                        onChanged: (v) => _update(
+                          _schedule.copyWith(roommateSafeAlarm: v),
+                        ),
+                      ),
+                      if (_schedule.roommateSafeAlarm) ...[
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Silent Vibration Grace Window',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [30, 45, 60].map((sec) {
+                            final sel =
+                                _schedule.roommateSafeGraceSeconds == sec;
+                            return Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  right: sec == 60 ? 0 : 8,
+                                ),
+                                child: TactilePress(
+                                  onTap: () => _update(
+                                    _schedule.copyWith(
+                                      roommateSafeGraceSeconds: sec,
+                                    ),
+                                  ),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 180),
+                                    height: 36,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: sel
+                                          ? AppColors.accent
+                                          : AppColors.background,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: sel
+                                            ? AppColors.accent
+                                            : AppColors.border,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      '${sec}s',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: sel
+                                            ? AppColors.onAccent
+                                            : AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 22),
               const _SectionHeader('EXAM BEDTIME'),
               const SizedBox(height: 10),
               StaggeredEntrance(
@@ -1441,7 +1533,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   children: [
                     Text(
-                      'Hypnos v1.0.0.2',
+                      'Hypnos v1.0.0.3',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,

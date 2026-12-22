@@ -149,6 +149,9 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
   void _onDigit(String digit) {
     if (_solvedState || _input.length >= 6) return;
     HapticFeedback.lightImpact();
+    if (!widget.isPreview) {
+      NightModeBridge.notifyPuzzleInteraction();
+    }
     setState(() {
       _input += digit;
       _errorText = null;

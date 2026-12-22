@@ -22,6 +22,11 @@ object NightModeScheduler {
     const val ACTION_WAKE_CHECK_RESTART = "com.hj.hypnos.ACTION_WAKE_CHECK_RESTART"
     const val ACTION_NAP_ALARM = "com.hj.hypnos.ACTION_NAP_ALARM"
     const val ACTION_EXAM_AUTO_SWITCH = "com.hj.hypnos.ACTION_EXAM_AUTO_SWITCH"
+    const val ACTION_WIDGET_TOGGLE_DND = "com.hj.hypnos.ACTION_WIDGET_TOGGLE_DND"
+    const val ACTION_WIDGET_TOGGLE_NAP = "com.hj.hypnos.ACTION_WIDGET_TOGGLE_NAP"
+    const val ACTION_WIDGET_TIMELINE_PREV = "com.hj.hypnos.ACTION_WIDGET_TIMELINE_PREV"
+    const val ACTION_WIDGET_TIMELINE_NEXT = "com.hj.hypnos.ACTION_WIDGET_TIMELINE_NEXT"
+    const val ACTION_WIDGET_TIMELINE_TODAY = "com.hj.hypnos.ACTION_WIDGET_TIMELINE_TODAY"
 
     const val EXTRA_CLASS_TITLE = "class_title"
     const val EXTRA_CLASS_ROOM = "class_room"

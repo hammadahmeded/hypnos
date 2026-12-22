@@ -271,6 +271,12 @@ class NightModeBridge {
     await _channel.invokeMethod('stopAlarm');
   }
 
+  static Future<void> notifyPuzzleInteraction() async {
+    try {
+      await _channel.invokeMethod('notifyPuzzleInteraction');
+    } catch (_) {}
+  }
+
   static Future<void> enableDndNow() async {
     await _channel.invokeMethod('enableDndNow');
   }

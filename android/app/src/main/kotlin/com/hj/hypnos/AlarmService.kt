@@ -26,6 +26,18 @@ class AlarmService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private val rampHandler = Handler(Looper.getMainLooper())
     private var currentVolume = 0.15f
+    private var audioStarted = false
+
+    private val delayedAudioRunnable = Runnable {
+        if (!NightModeStorage.isAlarmRinging(this@AlarmService)) return@Runnable
+        if (!audioStarted && NightModeStorage.isAlarmSoundEnabled(this@AlarmService)) {
+            audioStarted = true
+            startAudio()
+            if (NightModeStorage.isAlarmAntiCheat(this@AlarmService)) {
+                rampHandler.postDelayed(volumeGuardRunnable, 1500L)
+            }
+        }
+    }
 
     private val rampRunnable = object : Runnable {
         override fun run() {
@@ -60,6 +72,7 @@ class AlarmService : Service() {
     companion object {
         const val ACTION_START = "com.hj.hypnos.ALARM_START"
         const val ACTION_STOP = "com.hj.hypnos.ALARM_STOP"
+        const val ACTION_EXTEND_GRACE = "com.hj.hypnos.ALARM_EXTEND_GRACE"
         const val EXTRA_OPEN_PUZZLE = "open_puzzle"
 
         fun start(context: Context) {
@@ -79,6 +92,18 @@ class AlarmService : Service() {
             }
             context.startService(intent)
         }
+
+        fun extendRoommateGrace(context: Context) {
+            if (!NightModeStorage.isAlarmRinging(context)) return
+            if (!NightModeStorage.isRoommateSafeAlarm(context)) return
+            val intent = Intent(context, AlarmService::class.java).apply {
+                action = ACTION_EXTEND_GRACE
+            }
+            try {
+                context.startService(intent)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -89,6 +114,12 @@ class AlarmService : Service() {
                 NightModeStorage.appendHistory(this, "completed")
                 stopAlarmAndCleanup()
                 return START_NOT_STICKY
+            }
+            ACTION_EXTEND_GRACE -> {
+                if (!audioStarted && NightModeStorage.isRoommateSafeAlarm(this)) {
+                    rampHandler.removeCallbacks(delayedAudioRunnable)
+                    rampHandler.postDelayed(delayedAudioRunnable, 30_000L)
+                }
             }
             ACTION_START, null -> {
                 startAlarm()
@@ -129,14 +160,28 @@ class AlarmService : Service() {
         startForeground(NightModeNotifications.NOTIF_ID_ALARM, notification)
 
         acquireWakeLock()
-        if (NightModeStorage.isAlarmSoundEnabled(this)) {
-            startAudio()
-            if (NightModeStorage.isAlarmAntiCheat(this)) {
-                rampHandler.postDelayed(volumeGuardRunnable, 1500L)
+        audioStarted = false
+        val roommateSafe = NightModeStorage.isRoommateSafeAlarm(this)
+
+        if (roommateSafe) {
+            // Start silent escalating vibration first; ramp in audio only if unsolved after grace window
+            startVibration(roommateSafe = true)
+            if (NightModeStorage.isAlarmSoundEnabled(this)) {
+                val graceMs = NightModeStorage.getRoommateSafeGraceSeconds(this) * 1000L
+                rampHandler.removeCallbacks(delayedAudioRunnable)
+                rampHandler.postDelayed(delayedAudioRunnable, graceMs)
             }
-        }
-        if (NightModeStorage.isAlarmVibrationEnabled(this)) {
-            startVibration()
+        } else {
+            if (NightModeStorage.isAlarmSoundEnabled(this)) {
+                audioStarted = true
+                startAudio()
+                if (NightModeStorage.isAlarmAntiCheat(this)) {
+                    rampHandler.postDelayed(volumeGuardRunnable, 1500L)
+                }
+            }
+            if (NightModeStorage.isAlarmVibrationEnabled(this)) {
+                startVibration(roommateSafe = false)
+            }
         }
 
         try {
@@ -194,8 +239,12 @@ class AlarmService : Service() {
         }
     }
 
-    private fun startVibration() {
-        val pattern = longArrayOf(0, 600, 400)
+    private fun startVibration(roommateSafe: Boolean = false) {
+        val pattern = if (roommateSafe) {
+            longArrayOf(0, 220, 480, 380, 420, 650, 350)
+        } else {
+            longArrayOf(0, 600, 400)
+        }
         vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
             vm.defaultVibrator
@@ -205,7 +254,12 @@ class AlarmService : Service() {
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            vibrator?.vibrate(VibrationEffect.createWaveform(pattern, 0))
+            if (roommateSafe && vibrator?.hasAmplitudeControl() == true) {
+                val amplitudes = intArrayOf(0, 80, 0, 150, 0, 240, 0)
+                vibrator?.vibrate(VibrationEffect.createWaveform(pattern, amplitudes, 0))
+            } else {
+                vibrator?.vibrate(VibrationEffect.createWaveform(pattern, 0))
+            }
         } else {
             @Suppress("DEPRECATION")
             vibrator?.vibrate(pattern, 0)

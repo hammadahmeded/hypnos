@@ -42,6 +42,8 @@ class NightSchedule {
   final String accentTheme;
   final String morningLaunchAction;
   final bool windDownMediaPause;
+  final bool roommateSafeAlarm;
+  final int roommateSafeGraceSeconds;
   final bool useExamBedtime;
   final int examBedHour;
   final int examBedMinute;
@@ -81,6 +83,8 @@ class NightSchedule {
     this.accentTheme = 'electricLime',
     this.morningLaunchAction = 'none',
     this.windDownMediaPause = false,
+    this.roommateSafeAlarm = false,
+    this.roommateSafeGraceSeconds = 45,
     this.useExamBedtime = false,
     this.examBedHour = 23,
     this.examBedMinute = 30,
@@ -147,6 +151,8 @@ class NightSchedule {
     String? accentTheme,
     String? morningLaunchAction,
     bool? windDownMediaPause,
+    bool? roommateSafeAlarm,
+    int? roommateSafeGraceSeconds,
     bool? useExamBedtime,
     int? examBedHour,
     int? examBedMinute,
@@ -188,6 +194,9 @@ class NightSchedule {
       accentTheme: accentTheme ?? this.accentTheme,
       morningLaunchAction: morningLaunchAction ?? this.morningLaunchAction,
       windDownMediaPause: windDownMediaPause ?? this.windDownMediaPause,
+      roommateSafeAlarm: roommateSafeAlarm ?? this.roommateSafeAlarm,
+      roommateSafeGraceSeconds:
+          roommateSafeGraceSeconds ?? this.roommateSafeGraceSeconds,
       useExamBedtime: useExamBedtime ?? this.useExamBedtime,
       examBedHour: examBedHour ?? this.examBedHour,
       examBedMinute: examBedMinute ?? this.examBedMinute,
@@ -229,6 +238,8 @@ class NightSchedule {
         'accentTheme': accentTheme,
         'morningLaunchAction': morningLaunchAction,
         'windDownMediaPause': windDownMediaPause,
+        'roommateSafeAlarm': roommateSafeAlarm,
+        'roommateSafeGraceSeconds': roommateSafeGraceSeconds,
         'useExamBedtime': useExamBedtime,
         'examBedHour': examBedHour,
         'examBedMinute': examBedMinute,
@@ -281,6 +292,9 @@ class NightSchedule {
       accentTheme: json['accentTheme'] as String? ?? 'electricLime',
       morningLaunchAction: json['morningLaunchAction'] as String? ?? 'none',
       windDownMediaPause: json['windDownMediaPause'] as bool? ?? false,
+      roommateSafeAlarm: json['roommateSafeAlarm'] as bool? ?? false,
+      roommateSafeGraceSeconds:
+          (json['roommateSafeGraceSeconds'] as num?)?.toInt() ?? 45,
       useExamBedtime: json['useExamBedtime'] as bool? ?? false,
       examBedHour: json['examBedHour'] as int? ?? 23,
       examBedMinute: json['examBedMinute'] as int? ?? 30,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../models/class_reminder.dart';
+import '../models/friend_timetable.dart';
 import '../models/night_schedule.dart';
 import '../services/exam_ocr_service.dart';
 import '../services/night_mode_bridge.dart';
@@ -23,6 +24,7 @@ class ClassesScreen extends StatefulWidget {
 
 class _ClassesScreenState extends State<ClassesScreen> {
   List<ClassReminder> _classes = [];
+  List<FriendTimetable> _friends = [];
   NightSchedule _schedule = NightSchedule.defaults();
   bool _mutedToday = false;
   // 0 = All, -1 = Today, 1..7 = Mon..Sun
@@ -45,6 +47,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
     final autoCleared = await NightModeBridge.cleanupExpiredExamsIfFinished();
     final isExams = await NightModeBridge.isActiveProfileExams();
     final items = await NightModeBridge.loadClasses();
+    final friends = await NightModeBridge.loadFriends();
     final sched = await NightModeBridge.loadSchedule();
     final status = await NightModeBridge.getStatus();
     await NightModeBridge.saveAndSyncClasses(items);
@@ -53,6 +56,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
     if (mounted) {
       setState(() {
         _classes = items;
+        _friends = friends;
         _schedule = sched;
         _isExamsProfile = isExams;
         _mutedToday = status.muteClassesUntilMillis > nowMs;
@@ -828,6 +832,314 @@ class _ClassesScreenState extends State<ClassesScreen> {
   Future<void> _openFreeTogether() async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const FreeTogetherScreen()),
+    );
+    await _load();
+  }
+
+  List<String> _friendsFreeDuring(int isoDay, int gapStartMin, int gapEndMin) {
+    final freeNames = <String>[];
+    for (final f in _friends) {
+      bool busy = false;
+      for (final c in f.classes) {
+        if (!c.enabled || c.isMakeup || c.isExam) continue;
+        if (!c.days.contains(isoDay)) continue;
+        if (c.startTotalMinutes < gapEndMin && c.endTotalMinutes > gapStartMin) {
+          busy = true;
+          break;
+        }
+      }
+      if (!busy) freeNames.add(f.name);
+    }
+    return freeNames;
+  }
+
+  String _formatGapDuration(int mins) {
+    final h = mins ~/ 60;
+    final m = mins % 60;
+    if (h > 0 && m > 0) return '${h}h ${m}m';
+    if (h > 0) return '${h}h';
+    return '${m}m';
+  }
+
+  Future<void> _openFreeGapSheet({
+    required int isoDay,
+    required int gapStartMin,
+    required int gapEndMin,
+    required ClassReminder nextClass,
+  }) async {
+    final gapDuration = gapEndMin - gapStartMin;
+    final maxSafeNap = (gapDuration - 15).clamp(0, 90);
+    final freeFriends = _friendsFreeDuring(isoDay, gapStartMin, gapEndMin);
+    final startStr = NightSchedule.formatTime(gapStartMin ~/ 60, gapStartMin % 60);
+    final endStr = NightSchedule.formatTime(gapEndMin ~/ 60, gapEndMin % 60);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.bolt_rounded, size: 18, color: AppColors.accent),
+                const SizedBox(width: 8),
+                Text(
+                  '${_formatGapDuration(gapDuration)} Free Gap',
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '$startStr – $endStr',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.accentBlue,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Before ${nextClass.title}${nextClass.room.isNotEmpty ? ' (Room ${nextClass.room})' : ''}',
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.groups_outlined,
+                    size: 18,
+                    color: AppColors.accentBlue,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _friends.isEmpty
+                          ? 'Add friends in Free Together to see who is free with you.'
+                          : (freeFriends.isEmpty
+                              ? 'None of your saved friends are free during this gap.'
+                              : 'Free with you: ${freeFriends.join(', ')}'),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _openFreeTogether();
+                    },
+                    child: const Text(
+                      'Match',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.accentBlue,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'QUICK ACTIONS FOR THIS GAP',
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
+                color: AppColors.textMuted,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (maxSafeNap >= 15)
+                  _gapActionChip(
+                    icon: Icons.airline_seat_flat_outlined,
+                    label: maxSafeNap >= 20 ? '20m Power Nap' : '${maxSafeNap}m Nap',
+                    accent: AppColors.accent,
+                    onTap: () async {
+                      final dur = maxSafeNap >= 20 ? 20 : maxSafeNap;
+                      Navigator.pop(ctx);
+                      await NightModeBridge.startPowerNap(dur);
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Started ${dur}m Power Nap with DND (ends safely before ${nextClass.title}).',
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                if (maxSafeNap >= 45)
+                  _gapActionChip(
+                    icon: Icons.bedtime_outlined,
+                    label: '45m Recharge Nap',
+                    accent: AppColors.accent,
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      await NightModeBridge.startPowerNap(45);
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Started 45m Recharge Nap with DND (ends safely before ${nextClass.title}).',
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                _gapActionChip(
+                  icon: Icons.do_not_disturb_on_outlined,
+                  label: 'Deep Study DND',
+                  accent: AppColors.accentBlue,
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    await NightModeBridge.enableDndNow();
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Deep Study DND enabled for your free gap.'),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _gapActionChip({
+    required IconData icon,
+    required String label,
+    required Color accent,
+    required VoidCallback onTap,
+  }) {
+    return TactilePress(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: accent.withValues(alpha: 0.45)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: accent),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: accent,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFreeGapPill({
+    required int isoDay,
+    required int gapStartMin,
+    required int gapEndMin,
+    required ClassReminder nextClass,
+  }) {
+    final dur = gapEndMin - gapStartMin;
+    final freeFriends = _friendsFreeDuring(isoDay, gapStartMin, gapEndMin);
+    final friendHint = freeFriends.isEmpty
+        ? 'Tap for Nap / Study DND'
+        : '${freeFriends.take(2).join(', ')}${freeFriends.length > 2 ? ' +${freeFriends.length - 2}' : ''} free';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: TactilePress(
+        onTap: () => _openFreeGapSheet(
+          isoDay: isoDay,
+          gapStartMin: gapStartMin,
+          gapEndMin: gapEndMin,
+          nextClass: nextClass,
+        ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.background,
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(
+              color: AppColors.accent.withValues(alpha: 0.35),
+            ),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.bolt_rounded,
+                size: 15,
+                color: AppColors.accent,
+              ),
+              const SizedBox(width: 7),
+              Text(
+                '${_formatGapDuration(dur)} Free',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.accent,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  friendHint,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right,
+                size: 16,
+                color: AppColors.textMuted,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -1811,51 +2123,88 @@ class _ClassesScreenState extends State<ClassesScreen> {
                     final conflict = _conflictLabel(item);
                     final card = _buildClassCard(item, isNext, conflict);
 
+                    // Compute clickable Free-Gap pill between consecutive classes on single-day / Today views
+                    Widget? gapWidget;
+                    final activeSingleDay =
+                        _dayFilter == -1 ? now.weekday : _dayFilter;
+                    if ((_dayFilter == -1 || _dayFilter > 0) &&
+                        index + 1 < displayed.length) {
+                      final nextItem = displayed[index + 1];
+                      final curEnd = _dayFilter == -1
+                          ? item.effectiveEndMinutes(todayKey)
+                          : item.endTotalMinutes;
+                      final nextStart = _dayFilter == -1
+                          ? nextItem.effectiveStartMinutes(todayKey)
+                          : nextItem.startTotalMinutes;
+                      if (nextStart - curEnd >= 25) {
+                        gapWidget = _buildFreeGapPill(
+                          isoDay: activeSingleDay,
+                          gapStartMin: curEnd,
+                          gapEndMin: nextStart,
+                          nextClass: nextItem,
+                        );
+                      }
+                    }
+
                     if (isTimelineView) {
                       final isLast = index == displayed.length - 1;
-                      return StaggeredEntrance(
-                        index: index,
-                        child: IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              SizedBox(
-                                width: 22,
-                                child: Column(
-                                  children: [
-                                    const SizedBox(height: 22),
-                                    Container(
-                                      width: 10,
-                                      height: 10,
-                                      decoration: BoxDecoration(
-                                        color: isNext
-                                            ? AppColors.accent
-                                            : AppColors.accentBlue,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    if (!isLast)
-                                      Expanded(
-                                        child: Container(
-                                          width: 1.5,
-                                          margin: const EdgeInsets.symmetric(
-                                            vertical: 4,
+                      return Column(
+                        children: [
+                          StaggeredEntrance(
+                            index: index,
+                            child: IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  SizedBox(
+                                    width: 22,
+                                    child: Column(
+                                      children: [
+                                        const SizedBox(height: 22),
+                                        Container(
+                                          width: 10,
+                                          height: 10,
+                                          decoration: BoxDecoration(
+                                            color: isNext
+                                                ? AppColors.accent
+                                                : AppColors.accentBlue,
+                                            shape: BoxShape.circle,
                                           ),
-                                          color: AppColors.border,
                                         ),
-                                      ),
-                                  ],
-                                ),
+                                        if (!isLast)
+                                          Expanded(
+                                            child: Container(
+                                              width: 1.5,
+                                              margin: const EdgeInsets.symmetric(
+                                                vertical: 4,
+                                              ),
+                                              color: AppColors.border,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(child: card),
+                                ],
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(child: card),
-                            ],
+                            ),
                           ),
-                        ),
+                          if (gapWidget != null)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 30),
+                              child: gapWidget,
+                            ),
+                        ],
                       );
                     }
 
-                    return StaggeredEntrance(index: index, child: card);
+                    return Column(
+                      children: [
+                        StaggeredEntrance(index: index, child: card),
+                        if (gapWidget != null) gapWidget,
+                      ],
+                    );
                   }),
                 const SizedBox(height: 10),
                 Text(

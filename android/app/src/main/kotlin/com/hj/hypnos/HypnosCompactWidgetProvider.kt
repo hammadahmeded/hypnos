@@ -49,6 +49,29 @@ class HypnosCompactWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.compact_widget_root, launchPi)
 
+            val dndPi = PendingIntent.getBroadcast(
+                context,
+                8102,
+                Intent(context, NightModeReceiver::class.java).apply {
+                    action = NightModeScheduler.ACTION_WIDGET_TOGGLE_DND
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val napPi = PendingIntent.getBroadcast(
+                context,
+                8103,
+                Intent(context, NightModeReceiver::class.java).apply {
+                    action = NightModeScheduler.ACTION_WIDGET_TOGGLE_NAP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val isDnd = NightModeStorage.isDndActive(context)
+            val isNap = NightModeStorage.getNapEndMillis(context) > System.currentTimeMillis()
+            views.setTextViewText(R.id.compact_btn_dnd, if (isDnd) "DND ON" else "DND")
+            views.setTextViewText(R.id.compact_btn_nap, if (isNap) "Stop Nap" else "20m Nap")
+            views.setOnClickPendingIntent(R.id.compact_btn_dnd, dndPi)
+            views.setOnClickPendingIntent(R.id.compact_btn_nap, napPi)
+
             val cal = Calendar.getInstance()
             val todayKey = String.format(
                 Locale.US,

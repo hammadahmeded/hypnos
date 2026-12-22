@@ -8,8 +8,8 @@ Designed for university students who want to protect their sleep, never miss a m
 
 ## Download Release APK
 
-- **1. Recommended (`arm64-v8a`, ~37 MB — fastest for modern Android phones):** [Download Hypnos-v1.0.0.2-arm64.apk](https://github.com/hammadahmeded/hypnos/releases/latest/download/Hypnos-v1.0.0.2-arm64.apk)
-- **2. Universal Fallback (~97 MB — download this if the 1st APK doesn't install on your device):** [Download Hypnos-v1.0.0.2-universal.apk](https://github.com/hammadahmeded/hypnos/releases/latest/download/Hypnos-v1.0.0.2-universal.apk)
+- **1. Recommended (`arm64-v8a`, ~37 MB — fastest for modern Android phones):** [Download Hypnos-v1.0.0.3-arm64.apk](https://github.com/hammadahmeded/hypnos/releases/latest/download/Hypnos-v1.0.0.3-arm64.apk)
+- **2. Universal Fallback (~97 MB — download this if the 1st APK doesn't install on your device):** [Download Hypnos-v1.0.0.3-universal.apk](https://github.com/hammadahmeded/hypnos/releases/latest/download/Hypnos-v1.0.0.3-universal.apk)
 - **All Releases & Changelogs:** [GitHub Releases](https://github.com/hammadahmeded/hypnos/releases)
 - **Package ID:** `com.hj.hypnos`
 - Install directly on Android (enable *"Install unknown apps"* if prompted).
@@ -28,6 +28,7 @@ Designed for university students who want to protect their sleep, never miss a m
 ### Anti-Snooze Wake-Up Alarm & Morning Briefing
 - **Math Puzzle Dismissal:** Wake-up alarm requires solving 3 Math problems (**Easy / Medium / Hard**) to silence — no snooze button.
 - **Post-Puzzle Morning Briefing & Launchpad:** Immediately after solving the alarm, displays a 3D-tiltable briefing card with your first exam or class today, total classes, deadlines due today, last night's Clean Night / pickup stats, and 1-tap **Morning Launchpad** shortcuts (**WhatsApp**, **Music**, or auto-launch preference).
+- **Hostel / Roommate-Safe Alarm Mode (Optional):** Starts with silent escalating vibration pulses for `30s / 45s / 60s` (extending while you're solving the puzzle) and only ramps in audio if unsolved — so you don't wake roommates.
 - **Alarm Anti-Cheat & Reliability:** Locks/restores alarm volume stream while ringing, supports **Gradual Volume Ramp**, custom alarm tones, vibration control, and lock-screen full-screen intent.
 - **5-Minute Wake-Up Check (Optional):** Prompts *"Still Awake?"* 5 minutes after dismissing the alarm; restarts the alarm if unconfirmed within 60 seconds.
 - **Auto-Link Wake-Up to First Class:** Automatically adjusts your morning wake-up alarm to a configurable lead time before your first scheduled class of the day.
@@ -52,10 +53,11 @@ Designed for university students who want to protect their sleep, never miss a m
 - **First-Run Guided Onboarding:** 4-step setup wizard covering Android permissions, bedtime/wake-up schedule, puzzle difficulty, and home widget tips.
 - **Multi-Profile Schedule Switcher:** Switch between saved profiles (**Regular Semester**, **Ramadan Timings**, **Summer Term**, **Finals / Exams**, or custom profiles) in one tap.
 - **Smart Power-Nap Mode (Timetable-Aware):** One-tap `20m NASA`, `45m Recharge`, or `90m Cycle` nap with temporary DND — automatically caps nap length so you wake up at least 15 minutes before your next class.
-- **3 Android Home Screen Widgets:**
-  - **4×1 Smart Schedule Widget:** Time-aware classes, bedtime, and daily after-uni/weekend quotes.
-  - **2×2 Compact Widget:** Next upcoming exam countdown, ongoing/next class, or bedtime at a glance.
-  - **4×2 Today Timeline Widget:** Vertical list of up to 3 upcoming exams or classes for today.
+- **Clickable Free-Gap Planner:** Automatically highlights free gaps between classes on Today / single-day timelines, showing which saved friends are free with 1-tap **Safe Power Nap** and **Deep Study DND** actions.
+- **3 Interactive Android Home Screen Widgets:**
+  - **4×1 Smart Schedule Widget:** Time-aware classes, bedtime, daily after-uni/weekend quotes, and a 1-tap **DND** toggle.
+  - **2×2 Compact Widget:** Next upcoming exam/class, bedtime, quotes, plus 1-tap **DND** and **20m Nap** controls.
+  - **4×2 Today Timeline Widget:** Interactive **`‹` / `›` Day Switcher** (peek at Tomorrow or any upcoming day without opening the app) plus **DND** and **20m Power Nap** controls.
 - **Sleep History & Consistency:** Tracks streak, 7-day consistency score (`/100`), estimated sleep debt, night pickups, and 7-day visual chart.
 - **Automatic "Updated Timetable" Visual Diff:** Scanning a revised v2/v3 timetable over an existing schedule automatically highlights **Moved**, **Added**, and **Removed** classes so you can apply only what changed in one tap.
 - **Android "Share to Hypnos" (1-Tap PDF & Image Import):** Share any Admit Card or Timetable PDF/screenshot directly from WhatsApp, Chrome, or Files to Hypnos for instant offline rendering & OCR import.

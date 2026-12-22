@@ -56,15 +56,70 @@ class HypnosTimelineWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.timeline_widget_root, launchPi)
 
+            val prevPi = PendingIntent.getBroadcast(
+                context,
+                8104,
+                Intent(context, NightModeReceiver::class.java).apply {
+                    action = NightModeScheduler.ACTION_WIDGET_TIMELINE_PREV
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val nextPi = PendingIntent.getBroadcast(
+                context,
+                8105,
+                Intent(context, NightModeReceiver::class.java).apply {
+                    action = NightModeScheduler.ACTION_WIDGET_TIMELINE_NEXT
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val todayPi = PendingIntent.getBroadcast(
+                context,
+                8106,
+                Intent(context, NightModeReceiver::class.java).apply {
+                    action = NightModeScheduler.ACTION_WIDGET_TIMELINE_TODAY
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val dndPi = PendingIntent.getBroadcast(
+                context,
+                8107,
+                Intent(context, NightModeReceiver::class.java).apply {
+                    action = NightModeScheduler.ACTION_WIDGET_TOGGLE_DND
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val napPi = PendingIntent.getBroadcast(
+                context,
+                8108,
+                Intent(context, NightModeReceiver::class.java).apply {
+                    action = NightModeScheduler.ACTION_WIDGET_TOGGLE_NAP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.timeline_btn_prev, prevPi)
+            views.setOnClickPendingIntent(R.id.timeline_btn_next, nextPi)
+            views.setOnClickPendingIntent(R.id.timeline_header_title, todayPi)
+            views.setOnClickPendingIntent(R.id.timeline_btn_dnd, dndPi)
+            views.setOnClickPendingIntent(R.id.timeline_btn_nap, napPi)
+
+            val isDnd = NightModeStorage.isDndActive(context)
+            val isNap = NightModeStorage.getNapEndMillis(context) > System.currentTimeMillis()
+            views.setTextViewText(R.id.timeline_btn_dnd, if (isDnd) "DND: ON" else "DND: Off")
+            views.setTextViewText(R.id.timeline_btn_nap, if (isNap) "Stop Nap" else "20m Power Nap")
+
+            val dayOffset = NightModeStorage.getTimelineDayOffset(context)
             val cal = Calendar.getInstance()
-            val todayKey = String.format(
+            val targetCal = (cal.clone() as Calendar).apply {
+                add(Calendar.DAY_OF_YEAR, dayOffset)
+            }
+            val targetKey = String.format(
                 Locale.US,
                 "%04d-%02d-%02d",
-                cal.get(Calendar.YEAR),
-                cal.get(Calendar.MONTH) + 1,
-                cal.get(Calendar.DAY_OF_MONTH)
+                targetCal.get(Calendar.YEAR),
+                targetCal.get(Calendar.MONTH) + 1,
+                targetCal.get(Calendar.DAY_OF_MONTH)
             )
-            val todayIso = when (cal.get(Calendar.DAY_OF_WEEK)) {
+            val targetIso = when (targetCal.get(Calendar.DAY_OF_WEEK)) {
                 Calendar.MONDAY -> 1
                 Calendar.TUESDAY -> 2
                 Calendar.WEDNESDAY -> 3
@@ -73,7 +128,15 @@ class HypnosTimelineWidgetProvider : AppWidgetProvider() {
                 Calendar.SATURDAY -> 6
                 else -> 7
             }
-            val nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+            val dayNames = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
+            val dayTag = when (dayOffset) {
+                0 -> "TODAY"
+                1 -> "TOMORROW"
+                else -> dayNames[targetIso - 1]
+            }
+            val todayKey = targetKey
+            val todayIso = targetIso
+            val nowMin = if (dayOffset == 0) cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE) else 0
             val nowMs = cal.timeInMillis
             val isWeekend = todayIso == 6 || todayIso == 7
 
@@ -132,7 +195,44 @@ class HypnosTimelineWidgetProvider : AppWidgetProvider() {
                 return
             }
 
-            // 2. Follow the exact same 4-mode time-aware schedule as the primary widget
+            // 2. If user stepped forward to a future day (dayOffset > 0), always preview that day's classes directly
+            if (dayOffset > 0) {
+                views.setTextViewText(R.id.timeline_header_title, "HYPNOS  •  $dayTag")
+                if (isWeekend) {
+                    showEmptyMessage(
+                        views,
+                        "${HypnosWidgetProvider.dailyWeekendQuote(targetCal)}\nNo lectures on ${dayNames[targetIso - 1]}."
+                    )
+                } else {
+                    val futureClasses = NightModeStorage.getClasses(context)
+                        .filter { item ->
+                            if (!item.enabled) return@filter false
+                            if (item.cancelledDate == todayKey) return@filter false
+                            if (item.specificDate != null) {
+                                item.specificDate == todayKey
+                            } else {
+                                item.days.contains(todayIso)
+                            }
+                        }
+                        .sortedBy { it.effectiveHour(todayKey) * 60 + it.effectiveMinute(todayKey) }
+
+                    val rows = futureClasses.take(3).map { c ->
+                        val timeStr = String.format(
+                            Locale.getDefault(),
+                            "%02d:%02d",
+                            c.effectiveHour(todayKey),
+                            c.effectiveMinute(todayKey)
+                        )
+                        val room = c.effectiveRoom(todayKey).ifBlank { "TBA" }
+                        TimelineRow(timeStr, c.title, room)
+                    }
+                    showRows(views, rows, "No classes scheduled for $dayTag.")
+                }
+                manager.updateAppWidget(widgetId, views)
+                return
+            }
+
+            // 3. For Today (dayOffset == 0), follow the exact same 4-mode time-aware schedule as the primary widget
             when {
                 isWeekend -> {
                     views.setTextViewText(R.id.timeline_header_title, "HYPNOS  •  WEEKEND")
