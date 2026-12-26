@@ -139,14 +139,14 @@ class _MainShellState extends State<MainShell> {
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [
-                              AppColors.glassFillLight.withValues(alpha: 0.90),
-                              AppColors.glassFill.withValues(alpha: 0.84),
+                              AppColors.glassFillLight.withValues(alpha: 0.48),
+                              AppColors.glassFill.withValues(alpha: 0.36),
                             ],
                           ),
                           borderRadius:
                               BorderRadius.circular(AppColors.radiusPill),
                           border: Border.all(
-                            color: AppColors.glassBorder,
+                            color: Colors.white.withValues(alpha: 0.24),
                             width: 1.0,
                           ),
                         ),

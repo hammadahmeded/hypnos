@@ -2,14 +2,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-enum AppThemeMode { obsidianLime, amoledBlack }
+enum AppThemeMode { obsidianLime, lumyTwilight, amoledBlack, bevelDaylight }
 
 enum AppAccentTheme {
-  electricLime('Obsidian Volt', Color(0xFFD4F440), 0.0),
+  electricLime('uCal Volt', Color(0xFFD4F440), 0.0),
   cyberCyan('Lumy Sapphire', Color(0xFF4CA7F8), 118.0),
   emeraldMint('Bevel Emerald', Color(0xFF2EE59D), 68.0),
-  violetPulse('Linear Violet', Color(0xFFA78BFA), 195.0),
-  crimsonNight('Crimson Ember', Color(0xFFFF5A5F), 285.0);
+  violetPulse('Twilight Indigo', Color(0xFFA78BFA), 195.0),
+  crimsonNight('Lumy Sunset', Color(0xFFFF7A59), 298.0);
 
   final String label;
   final Color swatch;
@@ -116,14 +116,19 @@ class AppTheme {
   }
 
   static SystemUiOverlayStyle overlayStyleFor(AppThemeMode mode) {
-    final navColor = mode == AppThemeMode.obsidianLime
-        ? AppColors.surface
-        : Colors.black;
+    final isLight = mode == AppThemeMode.bevelDaylight;
+    final navColor = switch (mode) {
+      AppThemeMode.obsidianLime => AppColors.surface,
+      AppThemeMode.lumyTwilight => const Color(0xFF0C1628),
+      AppThemeMode.amoledBlack => Colors.black,
+      AppThemeMode.bevelDaylight => const Color(0xFFF2F3F7),
+    };
     return SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
+      statusBarIconBrightness: isLight ? Brightness.dark : Brightness.light,
       systemNavigationBarColor: navColor,
-      systemNavigationBarIconBrightness: Brightness.light,
+      systemNavigationBarIconBrightness:
+          isLight ? Brightness.dark : Brightness.light,
     );
   }
 
@@ -131,11 +136,29 @@ class AppTheme {
     switch (mode) {
       case AppThemeMode.obsidianLime:
         return null;
+      case AppThemeMode.lumyTwilight:
+        // Subtle nocturnal sapphire-indigo atmospheric tint (Lumy twilight)
+        return const ColorFilter.matrix(<double>[
+          0.93, 0, 0, 0, -4,
+          0, 0.98, 0, 0, 2,
+          0, 0, 1.12, 0, 14,
+          0, 0, 0, 1, 0,
+        ]);
       case AppThemeMode.amoledBlack:
         return const ColorFilter.matrix(<double>[
           1.08, 0, 0, 0, -20,
           0, 1.08, 0, 0, -20,
           0, 0, 1.08, 0, -20,
+          0, 0, 0, 1, 0,
+        ]);
+      case AppThemeMode.bevelDaylight:
+        // Hue-preserving luminance inversion (InvertRGB * HueRotate(180°)):
+        // Turns velvet-obsidian dark canvas into clean Bevel Daylight (#F2F3F7)
+        // while keeping Sapphire, Emerald, Volt, and Coral hues faithful.
+        return const ColorFilter.matrix(<double>[
+          0.574, -1.430, -0.144, 0, 255,
+          -0.426, -0.430, -0.144, 0, 255,
+          -0.426, -1.430, 0.856, 0, 255,
           0, 0, 0, 1, 0,
         ]);
     }
@@ -144,9 +167,12 @@ class AppTheme {
   static ThemeData get dark => forMode(AppThemeMode.obsidianLime);
 
   static ThemeData forMode(AppThemeMode mode) {
-    final bg = mode == AppThemeMode.obsidianLime
-        ? AppColors.background
-        : Colors.black;
+    final bg = switch (mode) {
+      AppThemeMode.obsidianLime => AppColors.background,
+      AppThemeMode.lumyTwilight => const Color(0xFF08101E),
+      AppThemeMode.amoledBlack => Colors.black,
+      AppThemeMode.bevelDaylight => AppColors.background,
+    };
     return ThemeData(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: bg,

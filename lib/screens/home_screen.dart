@@ -6,6 +6,7 @@ import '../models/night_schedule.dart';
 import '../services/night_mode_bridge.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_components.dart';
+import '../widgets/open_ui_components.dart';
 import '../widgets/time_picker_sheet.dart';
 import 'contacts_screen.dart';
 import 'history_screen.dart';
@@ -366,6 +367,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
         actions: [
           IconButton(
+            icon: Icon(
+              _schedule.themeMode == 'bevelDaylight'
+                  ? Icons.dark_mode_outlined
+                  : Icons.light_mode_outlined,
+              size: 20,
+              color: AppColors.textSecondary,
+            ),
+            tooltip: _schedule.themeMode == 'bevelDaylight'
+                ? 'Switch to Dark Mode'
+                : 'Switch to Bevel Daylight (Light Mode)',
+            onPressed: () {
+              final nextMode = _schedule.themeMode == 'bevelDaylight'
+                  ? 'obsidianLime'
+                  : 'bevelDaylight';
+              _updateSchedule(_schedule.copyWith(themeMode: nextMode));
+            },
+          ),
+          IconButton(
             icon: const Icon(
               Icons.history,
               size: 20,
@@ -433,6 +452,54 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
           ],
+          const SizedBox(height: 12),
+          StaggeredEntrance(
+            index: 1,
+            child: Builder(
+              builder: (_) {
+                final sleepMins = ((_schedule.wakeHour * 60 +
+                            _schedule.wakeMinute) -
+                        (_schedule.bedHour * 60 + _schedule.bedMinute) +
+                        1440) %
+                    1440;
+                final todayWd = DateTime.now().weekday;
+                final todayClasses = _classes
+                    .where((c) => c.enabled && c.days.contains(todayWd))
+                    .length;
+                return BevelReadinessRow(
+                  sleepProgress: (sleepMins / 480.0).clamp(0.1, 1.0),
+                  sleepValue: _durationLabel(),
+                  guardianProgress: status?.dndActive == true
+                      ? 1.0
+                      : (_schedule.enabled
+                          ? (_schedule.activeDays.length / 7.0).clamp(0.15, 1.0)
+                          : 0.0),
+                  guardianValue: status?.dndActive == true
+                      ? 'LIVE'
+                      : (_schedule.enabled
+                          ? '${_schedule.activeDays.length}/7 d'
+                          : 'Off'),
+                  loadProgress: todayClasses == 0
+                      ? 0.15
+                      : (todayClasses / 6.0).clamp(0.2, 1.0),
+                  loadValue: todayClasses == 0 ? 'Free' : '$todayClasses cls',
+                  onSleepTap: () => _pickTime(isBedtime: true),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          StaggeredEntrance(
+            index: 1,
+            child: LumySkyRhythmBanner(
+              bedHour: _schedule.bedHour,
+              bedMinute: _schedule.bedMinute,
+              wakeHour: _schedule.wakeHour,
+              wakeMinute: _schedule.wakeMinute,
+              dndActive: status?.dndActive == true,
+              onTap: () => _pickTime(isBedtime: true),
+            ),
+          ),
           const SizedBox(height: 12),
           StaggeredEntrance(
             index: 1,

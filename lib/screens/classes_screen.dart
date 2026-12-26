@@ -11,6 +11,7 @@ import '../services/timetable_ocr_service.dart';
 import '../services/timetable_qr_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_components.dart';
+import '../widgets/open_ui_components.dart';
 import '../widgets/time_picker_sheet.dart';
 import 'exams_hub_screen.dart';
 import 'free_together_screen.dart';
@@ -1679,33 +1680,22 @@ class _ClassesScreenState extends State<ClassesScreen> {
                 ],
                 if (_classes.isNotEmpty) ...[
                   if (!_gridView) ...[
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _FilterChip(
-                            label: 'All',
-                            selected: _dayFilter == 0,
-                            onTap: () => setState(() => _dayFilter = 0),
-                          ),
-                          const SizedBox(width: 6),
-                          _FilterChip(
-                            label: 'Today',
-                            selected: _dayFilter == -1,
-                            onTap: () => setState(() => _dayFilter = -1),
-                          ),
-                          for (int d = 1; d <= 7; d++) ...[
-                            const SizedBox(width: 6),
-                            _FilterChip(
-                              label: _dayShort[d - 1],
-                              selected: _dayFilter == d,
-                              onTap: () => setState(() => _dayFilter = d),
-                            ),
-                          ],
-                        ],
-                      ),
+                    Builder(
+                      builder: (_) {
+                        final counts = <int, int>{};
+                        for (int d = 1; d <= 7; d++) {
+                          counts[d] = _classes
+                              .where((c) => c.enabled && c.days.contains(d))
+                              .length;
+                        }
+                        return UCalWeekRibbon(
+                          selectedFilter: _dayFilter,
+                          classCountsByWeekday: counts,
+                          onSelect: (f) => setState(() => _dayFilter = f),
+                        );
+                      },
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                   ],
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,

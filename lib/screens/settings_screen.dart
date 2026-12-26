@@ -299,7 +299,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(height: 4),
                       const Text(
-                        'Switch between matte Obsidian and pure AMOLED black',
+                        'Choose uCal Obsidian, Lumy Twilight, AMOLED, or Bevel Daylight (Light Mode)',
                         style: TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,
@@ -309,7 +309,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Row(
                         children: [
                           _ChoicePill(
-                            label: 'Obsidian',
+                            label: 'uCal Obsidian',
                             selected: _schedule.themeMode == 'obsidianLime',
                             onTap: () => _update(
                               _schedule.copyWith(themeMode: 'obsidianLime'),
@@ -317,10 +317,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           const SizedBox(width: 8),
                           _ChoicePill(
+                            label: 'Lumy Twilight',
+                            selected: _schedule.themeMode == 'lumyTwilight',
+                            onTap: () => _update(
+                              _schedule.copyWith(themeMode: 'lumyTwilight'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          _ChoicePill(
                             label: 'AMOLED',
                             selected: _schedule.themeMode == 'amoledBlack',
                             onTap: () => _update(
                               _schedule.copyWith(themeMode: 'amoledBlack'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _ChoicePill(
+                            label: 'Bevel Daylight',
+                            selected: _schedule.themeMode == 'bevelDaylight',
+                            onTap: () => _update(
+                              _schedule.copyWith(themeMode: 'bevelDaylight'),
                             ),
                           ),
                         ],
