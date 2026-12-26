@@ -326,7 +326,8 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
       canPop: widget.isPreview,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: SafeArea(
+        body: AmbientGlassBackground(
+          child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
             child: Column(
@@ -426,6 +427,7 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
             ),
           ),
         ),
+        ),
       ),
     );
   }
@@ -438,13 +440,10 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
 
     return Tilt3DCard(
       glowColor: AppColors.accent,
-      child: Container(
+      borderRadius: const BorderRadius.all(Radius.circular(AppColors.radiusCard)),
+      child: FrostedGlass(
+        borderRadius: AppColors.radiusCard,
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -634,9 +633,9 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 9),
         decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.border),
+          color: AppColors.glassFill,
+          borderRadius: BorderRadius.circular(AppColors.radiusPill),
+          border: Border.all(color: AppColors.glassBorderSoft),
         ),
         child: Column(
           children: [
@@ -659,15 +658,12 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
   Widget _buildMathCard() {
     final q = _mathQuestions[_mathIndex];
     return _shakeWrap(
-      Container(
+      FrostedGlass(
+        borderRadius: AppColors.radiusCard,
         padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: _errorText != null ? AppColors.danger : AppColors.border,
-          ),
-        ),
+        borderColor: _errorText != null
+            ? AppColors.danger
+            : AppColors.glassBorderSoft,
         child: Column(
           children: [
             Text(
@@ -681,22 +677,22 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
             ),
             const SizedBox(height: 18),
             Container(
-              height: 52,
+              height: 56,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(12),
+                color: AppColors.surfaceElevated.withValues(alpha: 0.72),
+                borderRadius: BorderRadius.circular(AppColors.radiusPill),
                 border: Border.all(
                   color: _errorText != null
                       ? AppColors.danger
-                      : AppColors.accent.withValues(alpha: 0.4),
+                      : AppColors.accent.withValues(alpha: 0.45),
                 ),
               ),
               child: Text(
                 _input.isEmpty ? '—' : _input,
                 style: TextStyle(
                   fontSize: 28,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                   color: _input.isEmpty
                       ? AppColors.textMuted
                       : AppColors.accent,
@@ -747,14 +743,39 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
                       }
                     },
                     child: Container(
-                      height: 54,
+                      height: 56,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: isOk ? AppColors.accent : AppColors.surface,
-                        borderRadius: BorderRadius.circular(12),
+                        gradient: isOk
+                            ? LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  AppColors.accent,
+                                  AppColors.accent.withValues(alpha: 0.88),
+                                ],
+                              )
+                            : null,
+                        color: isOk
+                            ? null
+                            : AppColors.glassFillLight.withValues(alpha: 0.82),
+                        borderRadius:
+                            BorderRadius.circular(AppColors.radiusPill),
                         border: Border.all(
-                          color: isOk ? AppColors.accent : AppColors.border,
+                          color: isOk
+                              ? AppColors.accent
+                              : AppColors.glassBorderSoft,
                         ),
+                        boxShadow: isOk
+                            ? [
+                                BoxShadow(
+                                  color:
+                                      AppColors.accent.withValues(alpha: 0.35),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ]
+                            : null,
                       ),
                       child: isDel
                           ? const Icon(
@@ -767,7 +788,7 @@ class _AlarmPuzzleScreenState extends State<AlarmPuzzleScreen>
                               style: TextStyle(
                                 fontSize: isOk ? 15 : 22,
                                 fontWeight:
-                                    isOk ? FontWeight.w700 : FontWeight.w400,
+                                    isOk ? FontWeight.w700 : FontWeight.w500,
                                 color: isOk
                                     ? AppColors.onAccent
                                     : AppColors.textPrimary,

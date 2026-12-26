@@ -274,7 +274,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           )
         : ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              8,
+              16,
+              widget.isTab ? 112 : 36,
+            ),
             children: [
               const _SectionHeader('APPEARANCE'),
               const SizedBox(height: 10),
@@ -349,7 +354,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 color: sel
                                     ? AppColors.accentDim
                                     : AppColors.background,
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(
+                                  AppColors.radiusPill,
+                                ),
                                 border: Border.all(
                                   color: sel
                                       ? AppColors.accent
@@ -500,7 +507,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       color: sel
                                           ? AppColors.accent
                                           : AppColors.background,
-                                      borderRadius: BorderRadius.circular(10),
+                                      borderRadius: BorderRadius.circular(
+                                  AppColors.radiusPill,
+                                ),
                                       border: Border.all(
                                         color: sel
                                             ? AppColors.accent
@@ -605,7 +614,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
                                     color: AppColors.background,
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(
+                                  AppColors.radiusPill,
+                                ),
                                     border: Border.all(color: AppColors.border),
                                   ),
                                   child: Column(
@@ -668,7 +679,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
                                     color: AppColors.background,
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(
+                                  AppColors.radiusPill,
+                                ),
                                     border: Border.all(color: AppColors.border),
                                   ),
                                   child: Column(
@@ -1533,7 +1546,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   children: [
                     Text(
-                      'Hypnos v1.0.0.3',
+                      'Hypnos v1.0.2.0',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -1558,6 +1571,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     if (widget.isTab) {
       return Scaffold(
+        backgroundColor: Colors.transparent,
         appBar: AppBar(title: const Text('Settings')),
         body: body,
       );
@@ -1612,13 +1626,9 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return FrostedGlass(
+      borderRadius: AppColors.radiusCard,
       padding: padding,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
       child: child,
     );
   }
@@ -1641,16 +1651,25 @@ class _ChoicePill extends StatelessWidget {
       child: TactilePress(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
-          height: 38,
+          height: 40,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? AppColors.accent : AppColors.background,
-            borderRadius: BorderRadius.circular(10),
+            color: selected ? AppColors.accent : AppColors.glassFill,
+            borderRadius: BorderRadius.circular(AppColors.radiusPill),
             border: Border.all(
-              color: selected ? AppColors.accent : AppColors.border,
+              color: selected ? AppColors.accent : AppColors.glassBorderSoft,
             ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: AppColors.accent.withValues(alpha: 0.28),
+                      blurRadius: 12,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
           ),
           child: Text(
             label,

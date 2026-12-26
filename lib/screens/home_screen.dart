@@ -328,6 +328,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Row(
           children: [
@@ -335,28 +336,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             const SizedBox(width: 10),
             TactilePress(
               onTap: _openProfileSwitcher,
-              child: Container(
+              child: FrostedGlass(
+                borderRadius: AppColors.radiusPill,
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.border),
-                ),
+                    const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                borderColor: AppColors.accentBlue.withValues(alpha: 0.4),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       _activeProfileName(),
                       style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.accentBlue,
                       ),
                     ),
-                    const SizedBox(width: 2),
+                    const SizedBox(width: 3),
                     const Icon(
-                      Icons.keyboard_arrow_down,
+                      Icons.keyboard_arrow_down_rounded,
                       size: 14,
                       color: AppColors.accentBlue,
                     ),
@@ -398,7 +396,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 114),
         children: [
           StaggeredEntrance(
             index: 0,
@@ -408,34 +406,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             const SizedBox(height: 10),
             StaggeredEntrance(
               index: 0,
-              child: Container(
+              child: FrostedGlass(
+                borderRadius: AppColors.radiusPill,
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.accentBlueDim,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: AppColors.accentBlue.withValues(alpha: 0.45),
-                  ),
-                ),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                tintColor: AppColors.accentBlueDim.withValues(alpha: 0.7),
+                borderColor: AppColors.accentBlue.withValues(alpha: 0.45),
                 child: Row(
                   children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: AppColors.accentBlue,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
+                    const PulseDot(color: AppColors.accentBlue, size: 7),
+                    const SizedBox(width: 9),
                     Expanded(
                       child: Text(
                         nextClassText,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.accentBlue,
                           fontFeatures: [FontFeature.tabularFigures()],
                         ),
@@ -554,7 +541,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(AppColors.radiusSheet)),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
@@ -568,7 +556,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   'Schedule Profiles',
                   style: TextStyle(
                     fontSize: 18,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -584,9 +572,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ..._profiles.map((p) {
                   final active = p.id == _activeProfileId;
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: TactilePress(
                       onTap: () async {
                         if (!active) {
                           await NightModeBridge.switchProfile(p.id);
@@ -596,18 +583,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
+                          horizontal: 16,
+                          vertical: 13,
                         ),
                         decoration: BoxDecoration(
                           color: active
                               ? AppColors.accentBlueDim
-                              : AppColors.background,
-                          borderRadius: BorderRadius.circular(12),
+                              : AppColors.surfaceElevated.withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: active
-                                ? AppColors.accentBlue
-                                : AppColors.border,
+                                ? AppColors.accentBlue.withValues(alpha: 0.85)
+                                : AppColors.glassBorderSoft,
                           ),
                         ),
                         child: Row(
@@ -873,23 +860,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     if (napActive) {
       final minsLeft = ((napEnd - nowMs) / 60000).ceil().clamp(1, 240);
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        decoration: BoxDecoration(
-          color: AppColors.accentBlueDim,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: AppColors.accentBlue.withValues(alpha: 0.55),
-          ),
-        ),
+      return FrostedGlass(
+        borderRadius: AppColors.radiusCard,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        tintColor: AppColors.accentBlueDim.withValues(alpha: 0.72),
+        borderColor: AppColors.accentBlue.withValues(alpha: 0.55),
         child: Row(
           children: [
-            const Icon(
-              Icons.bolt_rounded,
-              size: 20,
-              color: AppColors.accentBlue,
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: AppColors.accentBlue.withValues(alpha: 0.18),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.bolt_rounded,
+                size: 19,
+                color: AppColors.accentBlue,
+              ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -919,11 +910,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               },
               child: Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.border),
+                  color: AppColors.danger.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(AppColors.radiusPill),
+                  border: Border.all(
+                    color: AppColors.danger.withValues(alpha: 0.45),
+                  ),
                 ),
                 child: const Text(
                   'Cancel',
@@ -940,20 +933,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-      ),
+    return FrostedGlass(
+      borderRadius: AppColors.radiusCard,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
               Icon(
-                Icons.bolt_outlined,
+                Icons.bolt_rounded,
                 size: 16,
                 color: AppColors.accent,
               ),
@@ -972,12 +961,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 'Timetable-aware',
                 style: TextStyle(
                   fontSize: 11,
+                  fontWeight: FontWeight.w500,
                   color: AppColors.accentBlue,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 11),
           Row(
             children: [
               for (final preset in const [
@@ -991,12 +981,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     child: TactilePress(
                       onTap: () => _startSmartPowerNap(preset.$1),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: AppColors.background,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.border),
+                          color: AppColors.surfaceElevated.withValues(alpha: 0.72),
+                          borderRadius:
+                              BorderRadius.circular(AppColors.radiusPill),
+                          border: Border.all(color: AppColors.glassBorderSoft),
                         ),
                         child: Text(
                           preset.$2,
@@ -1100,17 +1091,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 const SizedBox(width: 8),
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                   decoration: BoxDecoration(
-                    color: active ? AppColors.accentDim : AppColors.background,
-                    borderRadius: BorderRadius.circular(5),
+                    color: active
+                        ? AppColors.accentDim
+                        : AppColors.surfaceElevated.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(AppColors.radiusPill),
+                    border: Border.all(
+                      color: active
+                          ? AppColors.accent.withValues(alpha: 0.4)
+                          : AppColors.glassBorderSoft,
+                    ),
                   ),
                   child: Text(
                     tagLabel,
                     style: TextStyle(
-                      fontSize: 9,
+                      fontSize: 9.5,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 1.0,
+                      letterSpacing: 1.1,
                       color: active ? AppColors.accent : AppColors.textMuted,
                     ),
                   ),
@@ -1195,26 +1193,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Row(
                 children: [
                   Expanded(
-                    child: TactilePress(
+                    child: ShimmerGlowButton(
+                      height: 44,
                       onTap: () async {
                         await NightModeBridge.startBedtimeNow();
                         _refreshStatus();
                       },
-                      child: Container(
-                        height: 38,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: AppColors.accent,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Text(
-                          'Start Bedtime Now',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.bedtime_rounded,
+                            size: 16,
                             color: AppColors.onAccent,
                           ),
-                        ),
+                          SizedBox(width: 7),
+                          Text(
+                            'Start Bedtime Now',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.onAccent,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -1226,19 +1228,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         _refreshStatus();
                       },
                       child: Container(
-                        height: 38,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        height: 44,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: AppColors.background,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.border),
+                          color: AppColors.surfaceElevated.withValues(alpha: 0.75),
+                          borderRadius:
+                              BorderRadius.circular(AppColors.radiusPill),
+                          border: Border.all(color: AppColors.glassBorderSoft),
                         ),
                         child: const Text(
                           'Skip Tonight',
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.textSecondary,
                           ),
                         ),
@@ -1259,13 +1262,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       duration: const Duration(milliseconds: 240),
       curve: Curves.easeOutCubic,
       alignment: Alignment.topCenter,
-      child: Container(
+      child: FrostedGlass(
+        borderRadius: AppColors.radiusCard,
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1402,30 +1401,37 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 setState(() => _whitelist = updated);
               }
             },
-            child: Container(
+            child: FrostedGlass(
+              borderRadius: AppColors.radiusCard,
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'DND CONTACTS',
-                    style: TextStyle(
-                      fontSize: 10,
-                      letterSpacing: 1.3,
-                      color: AppColors.textMuted,
-                    ),
+                  const Row(
+                    children: [
+                      Icon(
+                        Icons.shield_outlined,
+                        size: 14,
+                        color: AppColors.accentBlue,
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'DND CONTACTS',
+                        style: TextStyle(
+                          fontSize: 10,
+                          letterSpacing: 1.3,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 8),
                   Text(
                     contactsValue,
                     style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                       color:
                           count > 0 ? AppColors.accent : AppColors.textPrimary,
                     ),
@@ -1448,23 +1454,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 setState(() => _schedule = updated);
               }
             },
-            child: Container(
+            child: FrostedGlass(
+              borderRadius: AppColors.radiusCard,
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'PUZZLE MODE',
-                    style: TextStyle(
-                      fontSize: 10,
-                      letterSpacing: 1.3,
-                      color: AppColors.textMuted,
-                    ),
+                  const Row(
+                    children: [
+                      Icon(
+                        Icons.extension_outlined,
+                        size: 14,
+                        color: AppColors.accent,
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'PUZZLE MODE',
+                        style: TextStyle(
+                          fontSize: 10,
+                          letterSpacing: 1.3,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -1472,7 +1485,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -1504,11 +1517,11 @@ class _CompactTimeSlot extends StatelessWidget {
     return TactilePress(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border),
+          color: AppColors.surfaceElevated.withValues(alpha: 0.72),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.glassBorderSoft),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1516,11 +1529,17 @@ class _CompactTimeSlot extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: 6,
-                  height: 6,
+                  width: 7,
+                  height: 7,
                   decoration: BoxDecoration(
                     color: dotColor,
                     shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: dotColor.withValues(alpha: 0.6),
+                        blurRadius: 6,
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1528,6 +1547,7 @@ class _CompactTimeSlot extends StatelessWidget {
                   label,
                   style: const TextStyle(
                     fontSize: 10,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: 1.2,
                     color: AppColors.textMuted,
                   ),
@@ -1538,7 +1558,7 @@ class _CompactTimeSlot extends StatelessWidget {
               time,
               style: const TextStyle(
                 fontSize: 20,
-                fontWeight: FontWeight.w400,
+                fontWeight: FontWeight.w500,
                 letterSpacing: -0.5,
                 color: AppColors.textPrimary,
                 fontFeatures: [FontFeature.tabularFigures()],
@@ -1567,23 +1587,34 @@ class _DayPill extends StatelessWidget {
     return TactilePress(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-        width: 36,
-        height: 36,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutBack,
+        width: 38,
+        height: 38,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? AppColors.accent : AppColors.background,
-          borderRadius: BorderRadius.circular(10),
+          color: selected
+              ? AppColors.accent
+              : AppColors.surfaceElevated.withValues(alpha: 0.72),
+          borderRadius: BorderRadius.circular(AppColors.radiusPill),
           border: Border.all(
-            color: selected ? AppColors.accent : AppColors.border,
+            color: selected ? AppColors.accent : AppColors.glassBorderSoft,
           ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppColors.accent.withValues(alpha: 0.38),
+                    blurRadius: 12,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             color: selected ? AppColors.onAccent : AppColors.textMuted,
           ),
         ),
@@ -1608,11 +1639,11 @@ class _MiniTimeButton extends StatelessWidget {
     return TactilePress(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.border),
+          color: AppColors.surfaceElevated.withValues(alpha: 0.72),
+          borderRadius: BorderRadius.circular(AppColors.radiusPill),
+          border: Border.all(color: AppColors.glassBorderSoft),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1656,17 +1687,12 @@ class _BannerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return FrostedGlass(
+      borderRadius: 20,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isWarning
-              ? AppColors.danger.withValues(alpha: 0.7)
-              : AppColors.accent.withValues(alpha: 0.7),
-        ),
-      ),
+      borderColor: isWarning
+          ? AppColors.danger.withValues(alpha: 0.65)
+          : AppColors.accent.withValues(alpha: 0.65),
       child: Row(
         children: [
           Expanded(
@@ -1682,16 +1708,16 @@ class _BannerCard extends StatelessWidget {
           TactilePress(
             onTap: onAction,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               decoration: BoxDecoration(
                 color: isWarning ? AppColors.danger : AppColors.accent,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppColors.radiusPill),
               ),
               child: Text(
                 actionLabel,
                 style: const TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.onAccent,
                 ),
               ),

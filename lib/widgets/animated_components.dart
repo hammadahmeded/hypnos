@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
@@ -44,10 +45,14 @@ class _TactilePressState extends State<TactilePress> {
               widget.onTap!();
             },
       child: AnimatedScale(
-        scale: _pressed ? 0.97 : 1.0,
-        duration: Duration(milliseconds: _pressed ? 90 : 160),
-        curve: Curves.easeOutCubic,
-        child: widget.child,
+        scale: _pressed ? 0.955 : 1.0,
+        duration: Duration(milliseconds: _pressed ? 90 : 220),
+        curve: _pressed ? Curves.easeOutCubic : Curves.easeOutBack,
+        child: AnimatedOpacity(
+          opacity: _pressed ? 0.88 : 1.0,
+          duration: Duration(milliseconds: _pressed ? 80 : 180),
+          child: widget.child,
+        ),
       ),
     );
   }
@@ -433,7 +438,7 @@ class AmbientGlowCard extends StatefulWidget {
     super.key,
     required this.child,
     required this.active,
-    this.borderRadius = const BorderRadius.all(Radius.circular(18)),
+    this.borderRadius = const BorderRadius.all(Radius.circular(24)),
   });
 
   @override
@@ -486,23 +491,38 @@ class _AmbientGlowCardState extends State<AmbientGlowCard>
               )!
             : AppColors.border;
 
-        return Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: widget.borderRadius,
-            border: Border.all(color: borderColor),
-            boxShadow: widget.active
-                ? [
-                    BoxShadow(
-                      color: AppColors.accent
-                          .withValues(alpha: 0.05 + 0.08 * pulse),
-                      blurRadius: 18 + 10 * pulse,
-                      spreadRadius: 0,
-                    ),
-                  ]
-                : null,
+        return ClipRRect(
+          borderRadius: widget.borderRadius,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.glassFillLight,
+                    AppColors.glassFill,
+                  ],
+                ),
+                borderRadius: widget.borderRadius,
+                border: Border.all(
+                  color: widget.active ? borderColor : AppColors.glassBorderSoft,
+                ),
+                boxShadow: widget.active
+                    ? [
+                        BoxShadow(
+                          color: AppColors.accent
+                              .withValues(alpha: 0.08 + 0.09 * pulse),
+                          blurRadius: 22 + 10 * pulse,
+                          spreadRadius: 0,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: child,
+            ),
           ),
-          child: child,
         );
       },
       child: widget.child,
@@ -644,7 +664,7 @@ class ShimmerGlowButton extends StatefulWidget {
     required this.child,
     required this.onTap,
     this.height = 50,
-    this.borderRadius = const BorderRadius.all(Radius.circular(14)),
+    this.borderRadius = const BorderRadius.all(Radius.circular(999)),
   });
 
   @override
@@ -767,6 +787,189 @@ class NeonStatusPill extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+
+/// Reusable liquid frosted glass container with Gaussian blur, top-edge
+/// specular rim lighting, translucent gradient fill, and generous radius.
+class FrostedGlass extends StatelessWidget {
+  final Widget child;
+  final double borderRadius;
+  final EdgeInsetsGeometry? padding;
+  final double blurSigma;
+  final Color? borderColor;
+  final Color? tintColor;
+  final List<BoxShadow>? boxShadow;
+
+  const FrostedGlass({
+    super.key,
+    required this.child,
+    this.borderRadius = AppColors.radiusCard,
+    this.padding,
+    this.blurSigma = 22.0,
+    this.borderColor,
+    this.tintColor,
+    this.boxShadow,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(borderRadius);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: boxShadow ??
+            [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.28),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  tintColor ?? AppColors.glassFillLight,
+                  (tintColor ?? AppColors.glassFill).withValues(alpha: 0.78),
+                ],
+              ),
+              borderRadius: radius,
+              border: Border.all(
+                color: borderColor ?? AppColors.glassBorderSoft,
+                width: 1.0,
+              ),
+            ),
+            child: Stack(
+              children: [
+                // Subtle top specular liquid-glass highlight sheen
+                Positioned(
+                  top: 0,
+                  left: 16,
+                  right: 16,
+                  child: IgnorePointer(
+                    child: Container(
+                      height: 1.0,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.transparent,
+                            Colors.white.withValues(alpha: 0.24),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: padding ?? EdgeInsets.zero,
+                  child: child,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Slowly breathing ambient aurora backdrop inspired by Bevel & Lumy
+/// so frosted glass cards glow with living depth behind every screen.
+class AmbientGlassBackground extends StatefulWidget {
+  final Widget child;
+
+  const AmbientGlassBackground({super.key, required this.child});
+
+  @override
+  State<AmbientGlassBackground> createState() => _AmbientGlassBackgroundState();
+}
+
+class _AmbientGlassBackgroundState extends State<AmbientGlassBackground>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 10),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        AnimatedBuilder(
+          animation: _ctrl,
+          builder: (context, _) {
+            final t = Curves.easeInOutSine.transform(_ctrl.value);
+            return Stack(
+              children: [
+                Positioned(
+                  top: -95 + (t * 22),
+                  right: -75 + (t * 14),
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 290,
+                      height: 290,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            AppColors.accent
+                                .withValues(alpha: 0.14 + 0.05 * t),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: 65 - (t * 18),
+                  left: -95 + (t * 16),
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 310,
+                      height: 310,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            AppColors.accentBlue
+                                .withValues(alpha: 0.16 + 0.05 * (1 - t)),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+        Positioned.fill(child: widget.child),
+      ],
     );
   }
 }

@@ -22,7 +22,7 @@ class UpdateCheckResult {
 }
 
 class UpdateCheckService {
-  static const currentVersion = '1.0.0.3';
+  static const currentVersion = '1.0.2.0';
   static const _latestReleaseApi =
       'https://api.github.com/repos/hammadahmeded/hypnos/releases/latest';
 

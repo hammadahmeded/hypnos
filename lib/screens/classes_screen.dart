@@ -293,7 +293,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: AppColors.background,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppColors.radiusPill),
                           border: Border.all(color: AppColors.border),
                         ),
                         child: Column(
@@ -338,7 +338,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: AppColors.background,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppColors.radiusPill),
                           border: Border.all(color: AppColors.border),
                         ),
                         child: Column(
@@ -378,7 +378,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                   filled: true,
                   fillColor: AppColors.background,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppColors.radiusPill),
                     borderSide: const BorderSide(color: AppColors.border),
                   ),
                 ),
@@ -406,7 +406,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: AppColors.accent,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppColors.radiusPill),
                   ),
                   child: const Text(
                     'Apply for Today Only',
@@ -1052,7 +1052,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: accent.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(AppColors.radiusPill),
           border: Border.all(color: accent.withValues(alpha: 0.45)),
         ),
         child: Row(
@@ -1098,10 +1098,10 @@ class _ClassesScreenState extends State<ClassesScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: AppColors.background,
-            borderRadius: BorderRadius.circular(11),
+            color: AppColors.glassFill,
+            borderRadius: BorderRadius.circular(AppColors.radiusPill),
             border: Border.all(
-              color: AppColors.accent.withValues(alpha: 0.35),
+              color: AppColors.accent.withValues(alpha: 0.4),
             ),
           ),
           child: Row(
@@ -1528,6 +1528,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
     }
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Text(_isExamsProfile ? 'Exams' : 'Classes'),
         actions: [
@@ -1536,14 +1537,10 @@ class _ClassesScreenState extends State<ClassesScreen> {
               padding: const EdgeInsets.only(right: 6),
               child: TactilePress(
                 onTap: _openQrMenu,
-                child: Container(
+                child: FrostedGlass(
+                  borderRadius: AppColors.radiusPill,
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.border),
-                  ),
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                   child: const Icon(
                     Icons.qr_code_2,
                     size: 16,
@@ -1556,14 +1553,10 @@ class _ClassesScreenState extends State<ClassesScreen> {
             padding: const EdgeInsets.only(right: 6),
             child: TactilePress(
               onTap: _scanning ? null : _startScanFlow,
-              child: Container(
+              child: FrostedGlass(
+                borderRadius: AppColors.radiusPill,
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.border),
-                ),
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1605,7 +1598,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 decoration: BoxDecoration(
                   color: AppColors.accent,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppColors.radiusPill),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1635,7 +1628,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
               ),
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 114),
               children: [
                 if (_schedule.examWeekPause) ...[
                   Container(
@@ -1729,7 +1722,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                               color: _gridView
                                   ? AppColors.accent
                                   : AppColors.surface,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppColors.radiusPill),
                               border: Border.all(
                                 color: _gridView
                                     ? AppColors.accent
@@ -1774,7 +1767,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                               ),
                               decoration: BoxDecoration(
                                 color: AppColors.accentBlueDim,
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(AppColors.radiusPill),
                                 border: Border.all(
                                   color: AppColors.accentBlue
                                       .withValues(alpha: 0.5),
@@ -1803,7 +1796,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                               color: _schedule.examWeekPause
                                   ? AppColors.accentBlueDim
                                   : AppColors.surface,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppColors.radiusPill),
                               border: Border.all(
                                 color: _schedule.examWeekPause
                                     ? AppColors.accentBlue
@@ -1836,7 +1829,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                               color: _mutedToday
                                   ? AppColors.accentBlueDim
                                   : AppColors.surface,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppColors.radiusPill),
                               border: Border.all(
                                 color: _mutedToday
                                     ? AppColors.accentBlue
@@ -1865,7 +1858,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: AppColors.accentDim,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppColors.radiusPill),
                               border: Border.all(
                                 color: AppColors.accent.withValues(alpha: 0.45),
                               ),
@@ -1890,7 +1883,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: AppColors.accentBlueDim,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppColors.radiusPill),
                               border: Border.all(
                                 color: AppColors.accentBlue
                                     .withValues(alpha: 0.45),
@@ -1916,7 +1909,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppColors.radiusPill),
                               border: Border.all(
                                 color: AppColors.danger.withValues(alpha: 0.45),
                               ),
@@ -1941,7 +1934,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppColors.radiusPill),
                               border: Border.all(color: AppColors.border),
                             ),
                             child: const Text(
@@ -1964,13 +1957,9 @@ class _ClassesScreenState extends State<ClassesScreen> {
                 else if (displayed.isEmpty)
                   StaggeredEntrance(
                     index: 0,
-                    child: Container(
+                    child: FrostedGlass(
+                      borderRadius: AppColors.radiusCard,
                       padding: const EdgeInsets.all(28),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.border),
-                      ),
                       child: Column(
                         children: [
                           Text(
@@ -2009,7 +1998,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: AppColors.accentBlueDim,
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(AppColors.radiusPill),
                                     border: Border.all(
                                       color: AppColors.accentBlue
                                           .withValues(alpha: 0.45),
@@ -2048,7 +2037,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                                     ),
                                     decoration: BoxDecoration(
                                       color: AppColors.background,
-                                      borderRadius: BorderRadius.circular(10),
+                                      borderRadius: BorderRadius.circular(AppColors.radiusPill),
                                       border: Border.all(
                                         color: AppColors.border,
                                       ),
@@ -2085,7 +2074,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: AppColors.accent,
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(AppColors.radiusPill),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -2418,19 +2407,14 @@ class _ClassesScreenState extends State<ClassesScreen> {
             : () => _openTodayOverrideSheet(item),
         child: TactilePress(
           onTap: () => _openEditor(existing: item),
-          child: Container(
+          child: FrostedGlass(
+            borderRadius: 22,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isNext
-                    ? AppColors.accent.withValues(alpha: 0.6)
-                    : isCancelledToday
-                        ? AppColors.danger.withValues(alpha: 0.45)
-                        : AppColors.border,
-              ),
-            ),
+            borderColor: isNext
+                ? AppColors.accent.withValues(alpha: 0.7)
+                : isCancelledToday
+                    ? AppColors.danger.withValues(alpha: 0.55)
+                    : AppColors.glassBorderSoft,
             child: Row(
               children: [
                 Expanded(
@@ -2445,7 +2429,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                             startStr,
                             style: TextStyle(
                               fontSize: 22,
-                              fontWeight: FontWeight.w300,
+                              fontWeight: FontWeight.w400,
                               decoration: isCancelledToday
                                   ? TextDecoration.lineThrough
                                   : null,
@@ -2480,7 +2464,7 @@ class _ClassesScreenState extends State<ClassesScreen> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 15,
-                                fontWeight: FontWeight.w500,
+                                fontWeight: FontWeight.w600,
                                 decoration: isCancelledToday
                                     ? TextDecoration.lineThrough
                                     : null,
@@ -2500,26 +2484,28 @@ class _ClassesScreenState extends State<ClassesScreen> {
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
+                              horizontal: 10,
+                              vertical: 3.5,
                             ),
                             decoration: BoxDecoration(
                               color: item.enabled && !isCancelledToday
                                   ? AppColors.accentBlueDim
-                                  : AppColors.background,
-                              borderRadius: BorderRadius.circular(6),
+                                  : AppColors.surfaceElevated
+                                      .withValues(alpha: 0.7),
+                              borderRadius:
+                                  BorderRadius.circular(AppColors.radiusPill),
                               border: Border.all(
                                 color: item.enabled && !isCancelledToday
                                     ? AppColors.accentBlue
                                         .withValues(alpha: 0.45)
-                                    : AppColors.border,
+                                    : AppColors.glassBorderSoft,
                               ),
                             ),
                             child: Text(
                               'Room $roomDisplay',
                               style: TextStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w500,
+                                fontWeight: FontWeight.w600,
                                 color: item.enabled && !isCancelledToday
                                     ? AppColors.accentBlue
                                     : AppColors.textMuted,
@@ -2529,12 +2515,13 @@ class _ClassesScreenState extends State<ClassesScreen> {
                           if (item.isExam)
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 3,
+                                horizontal: 9,
+                                vertical: 3.5,
                               ),
                               decoration: BoxDecoration(
                                 color: AppColors.accentBlueDim,
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius:
+                                    BorderRadius.circular(AppColors.radiusPill),
                                 border: Border.all(
                                   color: AppColors.accentBlue
                                       .withValues(alpha: 0.45),
@@ -2706,14 +2693,24 @@ class _FilterChip extends StatelessWidget {
     return TactilePress(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? AppColors.accent : AppColors.surface,
-          borderRadius: BorderRadius.circular(10),
+          color: selected ? AppColors.accent : AppColors.glassFill,
+          borderRadius: BorderRadius.circular(AppColors.radiusPill),
           border: Border.all(
-            color: selected ? AppColors.accent : AppColors.border,
+            color: selected ? AppColors.accent : AppColors.glassBorderSoft,
           ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppColors.accent.withValues(alpha: 0.25),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: Text(
           label,
@@ -2919,7 +2916,7 @@ class _ClassEditorSheetState extends State<_ClassEditorSheet> {
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.background,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppColors.radiusPill),
                       border: Border.all(color: AppColors.border),
                     ),
                     child: Column(
@@ -2959,7 +2956,7 @@ class _ClassEditorSheetState extends State<_ClassEditorSheet> {
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.background,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppColors.radiusPill),
                       border: Border.all(color: AppColors.border),
                     ),
                     child: Column(
@@ -3002,15 +2999,15 @@ class _ClassEditorSheetState extends State<_ClassEditorSheet> {
               filled: true,
               fillColor: AppColors.background,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppColors.radiusPill),
                 borderSide: const BorderSide(color: AppColors.border),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppColors.radiusPill),
                 borderSide: const BorderSide(color: AppColors.border),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppColors.radiusPill),
                 borderSide: const BorderSide(color: AppColors.accent),
               ),
             ),
@@ -3027,15 +3024,15 @@ class _ClassEditorSheetState extends State<_ClassEditorSheet> {
               filled: true,
               fillColor: AppColors.background,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppColors.radiusPill),
                 borderSide: const BorderSide(color: AppColors.border),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppColors.radiusPill),
                 borderSide: const BorderSide(color: AppColors.border),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppColors.radiusPill),
                 borderSide: const BorderSide(color: AppColors.accent),
               ),
             ),
@@ -3044,7 +3041,7 @@ class _ClassEditorSheetState extends State<_ClassEditorSheet> {
           Container(
             decoration: BoxDecoration(
               color: AppColors.background,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppColors.radiusPill),
               border: Border.all(color: AppColors.border),
             ),
             child: SwitchListTile(
@@ -3071,7 +3068,7 @@ class _ClassEditorSheetState extends State<_ClassEditorSheet> {
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
                   color: AppColors.background,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppColors.radiusPill),
                   border: Border.all(
                     color: AppColors.accentBlue.withValues(alpha: 0.5),
                   ),
@@ -3124,7 +3121,7 @@ class _ClassEditorSheetState extends State<_ClassEditorSheet> {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: selected ? AppColors.accent : AppColors.background,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppColors.radiusPill),
                       border: Border.all(
                         color: selected ? AppColors.accent : AppColors.border,
                       ),
@@ -3157,7 +3154,7 @@ class _ClassEditorSheetState extends State<_ClassEditorSheet> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: AppColors.accent,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppColors.radiusPill),
               ),
               child: const Text(
                 'Save Class',
@@ -3450,7 +3447,7 @@ class _ScanReviewSheetState extends State<_ScanReviewSheet> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: selectedCount == 0 ? AppColors.border : AppColors.accent,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppColors.radiusPill),
               ),
               child: Text(
                 'Import $selectedCount Class${selectedCount == 1 ? '' : 'es'}',

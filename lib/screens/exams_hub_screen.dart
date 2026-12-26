@@ -739,6 +739,8 @@ class _ExamsHubScreenState extends State<ExamsHubScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor:
+          widget.isTab ? Colors.transparent : AppColors.background,
       appBar: AppBar(
         automaticallyImplyLeading: !widget.isTab,
         title: Text(widget.isTab ? 'Exams' : 'Exams & Deadlines'),
@@ -809,15 +811,11 @@ class _ExamsHubScreenState extends State<ExamsHubScreen> {
   Widget _buildExamsBody() {
     if (_exams.isEmpty) {
       return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, widget.isTab ? 114 : 32),
         children: [
-          Container(
+          FrostedGlass(
+            borderRadius: AppColors.radiusCard,
             padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
-            ),
             child: Column(
               children: [
                 const Icon(
@@ -855,7 +853,8 @@ class _ExamsHubScreenState extends State<ExamsHubScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.accentBlueDim,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius:
+                              BorderRadius.circular(AppColors.radiusPill),
                           border: Border.all(
                             color: AppColors.accentBlue.withValues(alpha: 0.45),
                           ),
@@ -879,7 +878,8 @@ class _ExamsHubScreenState extends State<ExamsHubScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.accent,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius:
+                              BorderRadius.circular(AppColors.radiusPill),
                         ),
                         child: const Text(
                           'Add Exam',
@@ -902,18 +902,13 @@ class _ExamsHubScreenState extends State<ExamsHubScreen> {
 
     final now = DateTime.now();
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, widget.isTab ? 114 : 32),
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: BoxDecoration(
-            color: AppColors.accentBlueDim,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: AppColors.accentBlue.withValues(alpha: 0.35),
-            ),
-          ),
+        FrostedGlass(
+          borderRadius: 18,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          tintColor: AppColors.accentBlueDim.withValues(alpha: 0.72),
+          borderColor: AppColors.accentBlue.withValues(alpha: 0.4),
           child: Row(
             children: [
               const Icon(
@@ -942,6 +937,7 @@ class _ExamsHubScreenState extends State<ExamsHubScreen> {
             ],
           ),
         ),
+        const SizedBox(height: 12),
         ...List.generate(_exams.length, (i) {
           final exam = _exams[i];
           final finished = exam.isFinishedAt(now);
@@ -955,17 +951,12 @@ class _ExamsHubScreenState extends State<ExamsHubScreen> {
             padding: const EdgeInsets.only(bottom: 10),
             child: TactilePress(
               onTap: () => _openExamEditor(existing: exam),
-              child: Container(
+              child: FrostedGlass(
+                borderRadius: 22,
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: ongoing
-                        ? AppColors.accent.withValues(alpha: 0.65)
-                        : AppColors.border,
-                  ),
-                ),
+                borderColor: ongoing
+                    ? AppColors.accent.withValues(alpha: 0.65)
+                    : AppColors.glassBorderSoft,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1003,12 +994,13 @@ class _ExamsHubScreenState extends State<ExamsHubScreen> {
                               if (venueBadge != null)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
+                                    horizontal: 9,
+                                    vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
                                     color: AppColors.accentBlueDim,
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(
+                                        AppColors.radiusPill),
                                   ),
                                   child: Text(
                                     venueBadge,
@@ -1030,16 +1022,18 @@ class _ExamsHubScreenState extends State<ExamsHubScreen> {
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
+                            horizontal: 10,
+                            vertical: 4,
                           ),
                           decoration: BoxDecoration(
                             color: finished
-                                ? AppColors.background
+                                ? AppColors.surfaceElevated
+                                    .withValues(alpha: 0.7)
                                 : (ongoing
                                     ? AppColors.accent
                                     : AppColors.accentDim),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius:
+                                BorderRadius.circular(AppColors.radiusPill),
                           ),
                           child: Text(
                             exam.countdownLabel(now),
@@ -1082,15 +1076,11 @@ class _ExamsHubScreenState extends State<ExamsHubScreen> {
   Widget _buildDeadlinesBody() {
     if (_deadlines.isEmpty) {
       return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, widget.isTab ? 114 : 32),
         children: [
-          Container(
+          FrostedGlass(
+            borderRadius: AppColors.radiusCard,
             padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
-            ),
             child: Column(
               children: [
                 const Icon(
@@ -1118,12 +1108,13 @@ class _ExamsHubScreenState extends State<ExamsHubScreen> {
                   onTap: () => _openDeadlineEditor(),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 11,
+                      horizontal: 22,
+                      vertical: 12,
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.accent,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius:
+                          BorderRadius.circular(AppColors.radiusPill),
                     ),
                     child: const Text(
                       'Add Deadline',
@@ -1144,7 +1135,7 @@ class _ExamsHubScreenState extends State<ExamsHubScreen> {
 
     final now = DateTime.now();
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, widget.isTab ? 114 : 32),
       itemCount: _deadlines.length,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (_, i) {
@@ -1152,17 +1143,12 @@ class _ExamsHubScreenState extends State<ExamsHubScreen> {
         final overdue = item.isOverdueAt(now);
         return TactilePress(
           onTap: () => _openDeadlineEditor(existing: item),
-          child: Container(
+          child: FrostedGlass(
+            borderRadius: 22,
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: overdue
-                    ? AppColors.danger.withValues(alpha: 0.5)
-                    : AppColors.border,
-              ),
-            ),
+            borderColor: overdue
+                ? AppColors.danger.withValues(alpha: 0.55)
+                : AppColors.glassBorderSoft,
             child: Row(
               children: [
                 Checkbox(
@@ -1267,15 +1253,25 @@ class _SegmentButton extends StatelessWidget {
     return TactilePress(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        height: 40,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        height: 42,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? AppColors.accent : AppColors.surface,
-          borderRadius: BorderRadius.circular(11),
+          color: selected ? AppColors.accent : AppColors.glassFill,
+          borderRadius: BorderRadius.circular(AppColors.radiusPill),
           border: Border.all(
-            color: selected ? AppColors.accent : AppColors.border,
+            color: selected ? AppColors.accent : AppColors.glassBorderSoft,
           ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppColors.accent.withValues(alpha: 0.28),
+                    blurRadius: 12,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: Text(
           label,

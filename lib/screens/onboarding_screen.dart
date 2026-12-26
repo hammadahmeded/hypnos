@@ -82,7 +82,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
+      body: AmbientGlassBackground(
+        child: SafeArea(
         child: Column(
           children: [
             Padding(
@@ -159,9 +160,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           height: 48,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.border),
+                            color: AppColors.glassFill,
+                            borderRadius:
+                                BorderRadius.circular(AppColors.radiusPill),
+                            border: Border.all(color: AppColors.glassBorderSoft),
                           ),
                           child: const Text(
                             'Back',
@@ -178,22 +180,15 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   ],
                   Expanded(
                     flex: 2,
-                    child: TactilePress(
+                    child: ShimmerGlowButton(
+                      height: 48,
                       onTap: _next,
-                      child: Container(
-                        height: 48,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: AppColors.accent,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          _step == 3 ? 'Enter Hypnos' : 'Continue',
-                          style: const TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.onAccent,
-                          ),
+                      child: Text(
+                        _step == 3 ? 'Enter Hypnos' : 'Continue',
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.onAccent,
                         ),
                       ),
                     ),
@@ -203,6 +198,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             ),
           ],
         ),
+      ),
       ),
     );
   }

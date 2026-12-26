@@ -5,11 +5,11 @@ import 'package:flutter/services.dart';
 enum AppThemeMode { obsidianLime, amoledBlack }
 
 enum AppAccentTheme {
-  electricLime('Electric Lime', Color(0xFFD4F440), 0.0),
-  cyberCyan('Cyber Cyan', Color(0xFF4CC9F0), 115.0),
-  violetPulse('Violet Pulse', Color(0xFFA78BFA), 195.0),
-  crimsonNight('Crimson Night', Color(0xFFFF5A5F), 285.0),
-  emeraldMint('Emerald Mint', Color(0xFF2EE59D), 68.0);
+  electricLime('Obsidian Volt', Color(0xFFD4F440), 0.0),
+  cyberCyan('Lumy Sapphire', Color(0xFF4CA7F8), 118.0),
+  emeraldMint('Bevel Emerald', Color(0xFF2EE59D), 68.0),
+  violetPulse('Linear Violet', Color(0xFFA78BFA), 195.0),
+  crimsonNight('Crimson Ember', Color(0xFFFF5A5F), 285.0);
 
   final String label;
   final Color swatch;
@@ -19,28 +19,37 @@ enum AppAccentTheme {
 }
 
 class AppColors {
-  // Light-dark greyish canvas
-  static const background = Color(0xFF1A1B1F);
-  // Deep matte black main card surfaces
-  static const surface = Color(0xFF0D0E11);
-  static const surfaceElevated = Color(0xFF131418);
-  static const border = Color(0xFF282A31);
+  // Deep velvet-obsidian canvas (inspired by uCal / Linear dark craft)
+  static const background = Color(0xFF0B0C10);
+  // Layered dark glass card surfaces
+  static const surface = Color(0xFF13151C);
+  static const surfaceElevated = Color(0xFF1A1D26);
+  static const border = Color(0xFF262A36);
 
-  // Lime yellow primary component accent
+  // Electric Volt primary accent
   static const accent = Color(0xFFD4F440);
-  static const accentDim = Color(0xFF252915);
-  static const onAccent = Color(0xFF0B0C0E);
+  static const accentDim = Color(0xFF232813);
+  static const onAccent = Color(0xFF090A0D);
 
-  // Cool electric blue secondary accent
-  static const accentBlue = Color(0xFF5B9EFF);
-  static const accentBlueDim = Color(0xFF172233);
+  // Lumy Celestial Sapphire secondary accent
+  static const accentBlue = Color(0xFF4CA7F8);
+  static const accentBlueDim = Color(0xFF142336);
 
-  static const textPrimary = Color(0xFFF4F4F6);
-  static const textSecondary = Color(0xFF9A9CA6);
-  static const textMuted = Color(0xFF666873);
+  static const textPrimary = Color(0xFFF5F6FA);
+  static const textSecondary = Color(0xFF9EA3B2);
+  static const textMuted = Color(0xFF636878);
 
-  static const danger = Color(0xFFE06C6C);
+  static const danger = Color(0xFFFF6B6B);
   static const success = Color(0xFFD4F440);
+
+  // Liquid frosted glass & circular pill tokens
+  static const glassFill = Color(0xBF12141C);
+  static const glassFillLight = Color(0xD61B1F2B);
+  static const glassBorder = Color(0x3DFFFFFF);
+  static const glassBorderSoft = Color(0x1EFFFFFF);
+  static const double radiusPill = 999.0;
+  static const double radiusCard = 26.0;
+  static const double radiusSheet = 30.0;
 }
 
 class AppTheme {
@@ -150,17 +159,50 @@ class AppTheme {
         error: AppColors.danger,
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: bg,
+        backgroundColor: Colors.transparent,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: const TextStyle(
           color: AppColors.textPrimary,
-          fontSize: 19,
+          fontSize: 20,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.3,
         ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.glassFillLight,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppColors.radiusSheet),
+          side: const BorderSide(color: AppColors.glassBorderSoft),
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.glassFillLight,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppColors.radiusSheet),
+          ),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          shape: const StadiumBorder(),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          shape: const StadiumBorder(),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          shape: const StadiumBorder(),
+        ),
+      ),
+      chipTheme: const ChipThemeData(
+        shape: StadiumBorder(),
       ),
       dividerColor: AppColors.border,
       switchTheme: SwitchThemeData(

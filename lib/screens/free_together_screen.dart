@@ -389,27 +389,26 @@ class _FreeTogetherScreenState extends State<FreeTogetherScreen> {
           ),
         ],
       ),
-      body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.accent,
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: [
-                // Action cards: Show My QR, Scan Friend QR, Scan Friend OCR
-                Tilt3DCard(
-                  glowColor: AppColors.accentBlue,
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Column(
+      body: AmbientGlassBackground(
+        child: _loading
+            ? const Center(
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.accent,
+                ),
+              )
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+                children: [
+                  // Action cards: Show My QR, Scan Friend QR, Scan Friend OCR
+                  Tilt3DCard(
+                    glowColor: AppColors.accentBlue,
+                    borderRadius:
+                        const BorderRadius.all(Radius.circular(AppColors.radiusCard)),
+                    child: FrostedGlass(
+                      borderRadius: AppColors.radiusCard,
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Row(
@@ -529,10 +528,13 @@ class _FreeTogetherScreenState extends State<FreeTogetherScreen> {
                           decoration: BoxDecoration(
                             color: sel
                                 ? AppColors.accentDim
-                                : AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
+                                : AppColors.glassFill,
+                            borderRadius:
+                                BorderRadius.circular(AppColors.radiusPill),
                             border: Border.all(
-                              color: sel ? AppColors.accent : AppColors.border,
+                              color: sel
+                                  ? AppColors.accent
+                                  : AppColors.glassBorderSoft,
                             ),
                           ),
                           child: Row(
@@ -590,6 +592,7 @@ class _FreeTogetherScreenState extends State<FreeTogetherScreen> {
                 ],
               ],
             ),
+      ),
     );
   }
 
@@ -598,17 +601,12 @@ class _FreeTogetherScreenState extends State<FreeTogetherScreen> {
     required bool isToday,
     required List<FreeSlot> slots,
   }) {
-    return Container(
+    return FrostedGlass(
+      borderRadius: 22,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isToday
-              ? AppColors.accent.withValues(alpha: 0.55)
-              : AppColors.border,
-        ),
-      ),
+      borderColor: isToday
+          ? AppColors.accent.withValues(alpha: 0.55)
+          : AppColors.glassBorderSoft,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -695,9 +693,9 @@ class _ActionTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 11),
         decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: AppColors.border),
+          color: AppColors.glassFill,
+          borderRadius: BorderRadius.circular(AppColors.radiusPill),
+          border: Border.all(color: AppColors.glassBorderSoft),
         ),
         child: Column(
           children: [
