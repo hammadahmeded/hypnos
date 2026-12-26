@@ -66,6 +66,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    NightModeBridge.dataVersionNotifier.addListener(_onExternalDataChanged);
     _pickRandomGreeting(initial: true);
     _loadAll();
     _countdownTimer = Timer.periodic(const Duration(seconds: 30), (_) {
@@ -75,9 +76,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    NightModeBridge.dataVersionNotifier.removeListener(_onExternalDataChanged);
     _countdownTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _onExternalDataChanged() {
+    if (!mounted) return;
+    _loadAll(refreshNativeStatus: false);
   }
 
   @override
@@ -117,16 +124,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _loadAll() async {
-    final schedule = await NightModeBridge.loadSchedule();
-    final whitelist = await NightModeBridge.loadWhitelist();
-    final classes = await NightModeBridge.loadClasses();
-    final profiles = await NightModeBridge.loadProfiles();
-    final activeProfId = await NightModeBridge.getActiveProfileId();
-    final status = await NightModeBridge.getStatus();
+  Future<void> _loadAll({bool refreshNativeStatus = true}) async {
+    final results = await Future.wait<dynamic>([
+      NightModeBridge.loadSchedule(),
+      NightModeBridge.loadWhitelist(),
+      NightModeBridge.loadClasses(),
+      NightModeBridge.loadProfiles(),
+      NightModeBridge.getActiveProfileId(),
+      if (refreshNativeStatus) NightModeBridge.getStatus(),
+    ]);
 
-    await NightModeBridge.saveAndSyncSchedule(schedule);
-    await NightModeBridge.saveAndSyncWhitelist(whitelist);
+    final schedule = results[0] as NightSchedule;
+    final whitelist = results[1] as List<WhitelistedContact>;
+    final classes = results[2] as List<ClassReminder>;
+    final profiles = results[3] as List<ScheduleProfile>;
+    final activeProfId = results[4] as String;
+    final status =
+        refreshNativeStatus ? results[5] as NativeStatus : _status;
 
     if (mounted) {
       setState(() {
@@ -366,24 +380,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ],
         ),
         actions: [
-          IconButton(
-            icon: Icon(
-              _schedule.themeMode == 'bevelDaylight'
-                  ? Icons.dark_mode_outlined
-                  : Icons.light_mode_outlined,
-              size: 20,
-              color: AppColors.textSecondary,
-            ),
-            tooltip: _schedule.themeMode == 'bevelDaylight'
-                ? 'Switch to Dark Mode'
-                : 'Switch to Bevel Daylight (Light Mode)',
-            onPressed: () {
-              final nextMode = _schedule.themeMode == 'bevelDaylight'
-                  ? 'obsidianLime'
-                  : 'bevelDaylight';
-              _updateSchedule(_schedule.copyWith(themeMode: nextMode));
-            },
-          ),
           IconButton(
             icon: const Icon(
               Icons.history,

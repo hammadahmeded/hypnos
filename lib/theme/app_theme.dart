@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-enum AppThemeMode { obsidianLime, lumyTwilight, amoledBlack, bevelDaylight }
+enum AppThemeMode { obsidianLime, lumyTwilight, amoledBlack }
 
 enum AppAccentTheme {
   electricLime('uCal Volt', Color(0xFFD4F440), 0.0),
@@ -116,19 +116,16 @@ class AppTheme {
   }
 
   static SystemUiOverlayStyle overlayStyleFor(AppThemeMode mode) {
-    final isLight = mode == AppThemeMode.bevelDaylight;
     final navColor = switch (mode) {
       AppThemeMode.obsidianLime => AppColors.surface,
       AppThemeMode.lumyTwilight => const Color(0xFF0C1628),
       AppThemeMode.amoledBlack => Colors.black,
-      AppThemeMode.bevelDaylight => const Color(0xFFF2F3F7),
     };
     return SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarIconBrightness: isLight ? Brightness.dark : Brightness.light,
+      statusBarIconBrightness: Brightness.light,
       systemNavigationBarColor: navColor,
-      systemNavigationBarIconBrightness:
-          isLight ? Brightness.dark : Brightness.light,
+      systemNavigationBarIconBrightness: Brightness.light,
     );
   }
 
@@ -151,16 +148,6 @@ class AppTheme {
           0, 0, 1.08, 0, -20,
           0, 0, 0, 1, 0,
         ]);
-      case AppThemeMode.bevelDaylight:
-        // Hue-preserving luminance inversion (InvertRGB * HueRotate(180°)):
-        // Turns velvet-obsidian dark canvas into clean Bevel Daylight (#F2F3F7)
-        // while keeping Sapphire, Emerald, Volt, and Coral hues faithful.
-        return const ColorFilter.matrix(<double>[
-          0.574, -1.430, -0.144, 0, 255,
-          -0.426, -0.430, -0.144, 0, 255,
-          -0.426, -1.430, 0.856, 0, 255,
-          0, 0, 0, 1, 0,
-        ]);
     }
   }
 
@@ -171,11 +158,16 @@ class AppTheme {
       AppThemeMode.obsidianLime => AppColors.background,
       AppThemeMode.lumyTwilight => const Color(0xFF08101E),
       AppThemeMode.amoledBlack => Colors.black,
-      AppThemeMode.bevelDaylight => AppColors.background,
     };
     return ThemeData(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: bg,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: FadeUpwardsPageTransitionsBuilder(),
+        },
+      ),
       colorScheme: const ColorScheme.dark(
         surface: AppColors.surface,
         primary: AppColors.accent,

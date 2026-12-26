@@ -34,13 +34,30 @@ class _ExamsHubScreenState extends State<ExamsHubScreen> {
   void initState() {
     super.initState();
     _tab = widget.initialTab;
+    NightModeBridge.dataVersionNotifier.addListener(_onExternalDataChanged);
     _load();
   }
 
-  Future<void> _load() async {
-    final autoCleared = await NightModeBridge.cleanupExpiredExamsIfFinished();
-    final exams = await NightModeBridge.loadExams();
-    final deadlines = await NightModeBridge.loadDeadlines();
+  @override
+  void dispose() {
+    NightModeBridge.dataVersionNotifier.removeListener(_onExternalDataChanged);
+    super.dispose();
+  }
+
+  void _onExternalDataChanged() {
+    if (mounted) _load(checkCleanup: false);
+  }
+
+  Future<void> _load({bool checkCleanup = true}) async {
+    final autoCleared = checkCleanup
+        ? await NightModeBridge.cleanupExpiredExamsIfFinished()
+        : false;
+    final results = await Future.wait<dynamic>([
+      NightModeBridge.loadExams(),
+      NightModeBridge.loadDeadlines(),
+    ]);
+    final exams = results[0] as List<ExamItem>;
+    final deadlines = results[1] as List<DeadlineItem>;
     if (!mounted) return;
     setState(() {
       _exams = exams;

@@ -34,29 +34,62 @@ class _ClassesScreenState extends State<ClassesScreen> {
   bool _loading = true;
   bool _scanning = false;
   bool _isExamsProfile = false;
+  Map<int, int> _weekdayCounts = const {};
 
   static const _dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   static const _dayShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+  Map<int, int> _computeWeekdayCounts(List<ClassReminder> items) {
+    final counts = <int, int>{};
+    for (final c in items) {
+      if (!c.enabled) continue;
+      for (final d in c.days) {
+        counts[d] = (counts[d] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }
+
   @override
   void initState() {
     super.initState();
+    NightModeBridge.dataVersionNotifier.addListener(_onExternalDataChanged);
     _load();
   }
 
-  Future<void> _load() async {
-    final autoCleared = await NightModeBridge.cleanupExpiredExamsIfFinished();
-    final isExams = await NightModeBridge.isActiveProfileExams();
-    final items = await NightModeBridge.loadClasses();
-    final friends = await NightModeBridge.loadFriends();
-    final sched = await NightModeBridge.loadSchedule();
-    final status = await NightModeBridge.getStatus();
-    await NightModeBridge.saveAndSyncClasses(items);
+  @override
+  void dispose() {
+    NightModeBridge.dataVersionNotifier.removeListener(_onExternalDataChanged);
+    super.dispose();
+  }
+
+  void _onExternalDataChanged() {
+    if (!mounted) return;
+    _load(checkCleanup: false);
+  }
+
+  Future<void> _load({bool checkCleanup = true}) async {
+    final autoCleared = checkCleanup
+        ? await NightModeBridge.cleanupExpiredExamsIfFinished()
+        : false;
+    final results = await Future.wait<dynamic>([
+      NightModeBridge.isActiveProfileExams(),
+      NightModeBridge.loadClasses(),
+      NightModeBridge.loadFriends(),
+      NightModeBridge.loadSchedule(),
+      NightModeBridge.getStatus(),
+    ]);
+    final isExams = results[0] as bool;
+    final items = results[1] as List<ClassReminder>;
+    final friends = results[2] as List<FriendTimetable>;
+    final sched = results[3] as NightSchedule;
+    final status = results[4] as NativeStatus;
 
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     if (mounted) {
       setState(() {
         _classes = items;
+        _weekdayCounts = _computeWeekdayCounts(items);
         _friends = friends;
         _schedule = sched;
         _isExamsProfile = isExams;
@@ -81,7 +114,10 @@ class _ClassesScreenState extends State<ClassesScreen> {
       final bMin = b.hour * 60 + b.minute;
       return aMin.compareTo(bMin);
     });
-    setState(() => _classes = updated);
+    setState(() {
+      _classes = updated;
+      _weekdayCounts = _computeWeekdayCounts(updated);
+    });
     await NightModeBridge.saveAndSyncClasses(updated);
   }
 
@@ -1680,20 +1716,10 @@ class _ClassesScreenState extends State<ClassesScreen> {
                 ],
                 if (_classes.isNotEmpty) ...[
                   if (!_gridView) ...[
-                    Builder(
-                      builder: (_) {
-                        final counts = <int, int>{};
-                        for (int d = 1; d <= 7; d++) {
-                          counts[d] = _classes
-                              .where((c) => c.enabled && c.days.contains(d))
-                              .length;
-                        }
-                        return UCalWeekRibbon(
-                          selectedFilter: _dayFilter,
-                          classCountsByWeekday: counts,
-                          onSelect: (f) => setState(() => _dayFilter = f),
-                        );
-                      },
+                    UCalWeekRibbon(
+                      selectedFilter: _dayFilter,
+                      classCountsByWeekday: _weekdayCounts,
+                      onSelect: (f) => setState(() => _dayFilter = f),
                     ),
                     const SizedBox(height: 12),
                   ],

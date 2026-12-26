@@ -74,6 +74,27 @@ class NightModeBridge {
   static const _channel = MethodChannel('com.hj.hypnos/night_mode');
   static final ValueNotifier<bool> isExamsProfileNotifier =
       ValueNotifier<bool>(false);
+  static final ValueNotifier<int> dataVersionNotifier = ValueNotifier<int>(0);
+
+  // In-memory O(1) caches to eliminate redundant SharedPreferences disk I/O
+  // and repeated JSON decoding when switching tabs or refreshing screens.
+  static SharedPreferences? _prefs;
+  static NightSchedule? _scheduleCache;
+  static List<ClassReminder>? _classesCache;
+  static List<WhitelistedContact>? _whitelistCache;
+  static List<FriendTimetable>? _friendsCache;
+  static List<ExamItem>? _examsCache;
+  static List<DeadlineItem>? _deadlinesCache;
+  static List<ScheduleProfile>? _profilesCache;
+  static String? _activeProfileIdCache;
+
+  static Future<SharedPreferences> _getPrefs() async {
+    return _prefs ??= await SharedPreferences.getInstance();
+  }
+
+  static void _bumpDataVersion() {
+    dataVersionNotifier.value++;
+  }
   static const _prefsScheduleKey = 'night_mode_schedule_v1';
   static const _prefsContactsKey = 'night_mode_whitelist_v1';
   static const _prefsClassesKey = 'night_mode_classes_v1';
@@ -141,56 +162,78 @@ class NightModeBridge {
   }
 
   static Future<List<FriendTimetable>> loadFriends() async {
-    final prefs = await SharedPreferences.getInstance();
+    if (_friendsCache != null) return List<FriendTimetable>.from(_friendsCache!);
+    final prefs = await _getPrefs();
     final raw = prefs.getString(_prefsFriendsKey);
-    if (raw == null || raw.isEmpty) return [];
+    if (raw == null || raw.isEmpty) {
+      _friendsCache = [];
+      return [];
+    }
     try {
-      return FriendTimetable.decodeList(raw);
+      _friendsCache = FriendTimetable.decodeList(raw);
+      return List<FriendTimetable>.from(_friendsCache!);
     } catch (_) {
+      _friendsCache = [];
       return [];
     }
   }
 
   static Future<void> saveFriends(List<FriendTimetable> friends) async {
-    final prefs = await SharedPreferences.getInstance();
+    _friendsCache = List<FriendTimetable>.from(friends);
+    final prefs = await _getPrefs();
     await prefs.setString(_prefsFriendsKey, FriendTimetable.encodeList(friends));
+    _bumpDataVersion();
   }
 
   static Future<NightSchedule> loadSchedule() async {
-    final prefs = await SharedPreferences.getInstance();
+    if (_scheduleCache != null) return _scheduleCache!;
+    final prefs = await _getPrefs();
     final raw = prefs.getString(_prefsScheduleKey);
     if (raw == null || raw.isEmpty) {
-      return NightSchedule.defaults();
+      _scheduleCache = NightSchedule.defaults();
+      return _scheduleCache!;
     }
     try {
       final sched = NightSchedule.decode(raw);
+      _scheduleCache = sched;
       AppTheme.setMode(AppTheme.parseMode(sched.themeMode));
       AppTheme.setAccent(AppTheme.parseAccent(sched.accentTheme));
       return sched;
     } catch (_) {
-      return NightSchedule.defaults();
+      _scheduleCache = NightSchedule.defaults();
+      return _scheduleCache!;
     }
   }
 
   static Future<void> saveAndSyncSchedule(NightSchedule schedule) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefsScheduleKey, schedule.encode());
+    _scheduleCache = schedule;
     AppTheme.setMode(AppTheme.parseMode(schedule.themeMode));
     AppTheme.setAccent(AppTheme.parseAccent(schedule.accentTheme));
+    final prefs = await _getPrefs();
+    await prefs.setString(_prefsScheduleKey, schedule.encode());
     await _syncCurrentIntoActiveProfile(schedule: schedule);
+    _bumpDataVersion();
     await _channel.invokeMethod('syncSchedule', schedule.toJson());
   }
 
   static Future<List<WhitelistedContact>> loadWhitelist() async {
-    final prefs = await SharedPreferences.getInstance();
+    if (_whitelistCache != null) {
+      return List<WhitelistedContact>.from(_whitelistCache!);
+    }
+    final prefs = await _getPrefs();
     final raw = prefs.getString(_prefsContactsKey);
-    if (raw == null || raw.isEmpty) return [];
+    if (raw == null || raw.isEmpty) {
+      _whitelistCache = [];
+      return [];
+    }
     try {
       final list = jsonDecode(raw) as List<dynamic>;
-      return list
+      _whitelistCache = list
           .map((e) => WhitelistedContact.fromJson(e as Map<String, dynamic>))
           .toList();
+      return List<WhitelistedContact>.from(_whitelistCache!);
     } catch (_) {
+      _whitelistCache = [];
       return [];
     }
   }
@@ -198,9 +241,11 @@ class NightModeBridge {
   static Future<void> saveAndSyncWhitelist(
     List<WhitelistedContact> contacts,
   ) async {
-    final prefs = await SharedPreferences.getInstance();
+    _whitelistCache = List<WhitelistedContact>.from(contacts);
+    final prefs = await _getPrefs();
     final encoded = jsonEncode(contacts.map((c) => c.toJson()).toList());
     await prefs.setString(_prefsContactsKey, encoded);
+    _bumpDataVersion();
 
     final numbers = contacts.map((c) => c.phone).toList();
     await _channel.invokeMethod('syncWhitelist', {'numbers': numbers});
@@ -294,21 +339,30 @@ class NightModeBridge {
   }
 
   static Future<List<ClassReminder>> loadClasses() async {
-    final prefs = await SharedPreferences.getInstance();
+    if (_classesCache != null) return List<ClassReminder>.from(_classesCache!);
+    final prefs = await _getPrefs();
     final raw = prefs.getString(_prefsClassesKey);
-    if (raw == null || raw.isEmpty) return [];
+    if (raw == null || raw.isEmpty) {
+      _classesCache = [];
+      return [];
+    }
     try {
       // Strictly keep classes separate from any legacy exam reminders
-      return ClassReminder.decodeList(raw).where((c) => !c.isExam).toList();
+      _classesCache =
+          ClassReminder.decodeList(raw).where((c) => !c.isExam).toList();
+      return List<ClassReminder>.from(_classesCache!);
     } catch (_) {
+      _classesCache = [];
       return [];
     }
   }
 
   static Future<void> saveAndSyncClasses(List<ClassReminder> items) async {
-    final prefs = await SharedPreferences.getInstance();
+    _classesCache = List<ClassReminder>.from(items);
+    final prefs = await _getPrefs();
     await prefs.setString(_prefsClassesKey, ClassReminder.encodeList(items));
     await _syncCurrentIntoActiveProfile(classes: items);
+    _bumpDataVersion();
     await _channel.invokeMethod('syncClasses', {
       'classes': items.map((e) => e.toJson()).toList(),
     });
@@ -335,7 +389,10 @@ class NightModeBridge {
   // --- Multi-Profile / Schedule Switcher ---
 
   static Future<List<ScheduleProfile>> loadProfiles() async {
-    final prefs = await SharedPreferences.getInstance();
+    if (_profilesCache != null) {
+      return List<ScheduleProfile>.from(_profilesCache!);
+    }
+    final prefs = await _getPrefs();
     final raw = prefs.getString(_prefsProfilesKey);
     if (raw != null && raw.isNotEmpty) {
       try {
@@ -343,7 +400,10 @@ class NightModeBridge {
         final parsed = list
             .map((e) => ScheduleProfile.fromJson(e as Map<String, dynamic>))
             .toList();
-        if (parsed.isNotEmpty) return parsed;
+        if (parsed.isNotEmpty) {
+          _profilesCache = parsed;
+          return List<ScheduleProfile>.from(parsed);
+        }
       } catch (_) {}
     }
 
@@ -361,34 +421,51 @@ class NightModeBridge {
   }
 
   static Future<String> getActiveProfileId() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_prefsActiveProfileKey) ?? 'default';
+    if (_activeProfileIdCache != null) return _activeProfileIdCache!;
+    final prefs = await _getPrefs();
+    _activeProfileIdCache = prefs.getString(_prefsActiveProfileKey) ?? 'default';
+    return _activeProfileIdCache!;
   }
 
   static Future<void> saveProfiles(
     List<ScheduleProfile> profiles, {
     String? activeId,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
+    _profilesCache = List<ScheduleProfile>.from(profiles);
+    final prefs = await _getPrefs();
     final encoded = jsonEncode(profiles.map((p) => p.toJson()).toList());
     await prefs.setString(_prefsProfilesKey, encoded);
     if (activeId != null) {
+      _activeProfileIdCache = activeId;
       await prefs.setString(_prefsActiveProfileKey, activeId);
     }
+    _bumpDataVersion();
   }
 
   static Future<void> _syncCurrentIntoActiveProfile({
     NightSchedule? schedule,
     List<ClassReminder>? classes,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_prefsProfilesKey);
-    if (raw == null || raw.isEmpty) return;
+    final prefs = await _getPrefs();
+    final list = _profilesCache != null
+        ? List<ScheduleProfile>.from(_profilesCache!)
+        : (() {
+            final raw = prefs.getString(_prefsProfilesKey);
+            if (raw == null || raw.isEmpty) return null;
+            try {
+              return (jsonDecode(raw) as List<dynamic>)
+                  .map(
+                    (e) => ScheduleProfile.fromJson(e as Map<String, dynamic>),
+                  )
+                  .toList();
+            } catch (_) {
+              return null;
+            }
+          })();
+    if (list == null) return;
     try {
-      final activeId = prefs.getString(_prefsActiveProfileKey) ?? 'default';
-      final list = (jsonDecode(raw) as List<dynamic>)
-          .map((e) => ScheduleProfile.fromJson(e as Map<String, dynamic>))
-          .toList();
+      final activeId =
+          _activeProfileIdCache ?? prefs.getString(_prefsActiveProfileKey) ?? 'default';
       final idx = list.indexWhere((p) => p.id == activeId);
       if (idx >= 0) {
         final isExams = isExamsProfileName(list[idx].name);
@@ -396,6 +473,7 @@ class NightModeBridge {
           schedule: schedule ?? list[idx].schedule,
           classes: isExams ? const [] : (classes ?? list[idx].classes),
         );
+        _profilesCache = list;
         await prefs.setString(
           _prefsProfilesKey,
           jsonEncode(list.map((p) => p.toJson()).toList()),
@@ -550,9 +628,13 @@ class NightModeBridge {
   }
 
   static Future<List<ExamItem>> loadExams() async {
-    final prefs = await SharedPreferences.getInstance();
+    if (_examsCache != null) return List<ExamItem>.from(_examsCache!);
+    final prefs = await _getPrefs();
     final raw = prefs.getString(_prefsExamsKey);
-    if (raw == null || raw.isEmpty) return [];
+    if (raw == null || raw.isEmpty) {
+      _examsCache = [];
+      return [];
+    }
     try {
       final list = ExamItem.decodeList(raw);
       list.sort((a, b) {
@@ -563,8 +645,10 @@ class NightModeBridge {
         if (db == null) return -1;
         return da.compareTo(db);
       });
-      return list;
+      _examsCache = list;
+      return List<ExamItem>.from(list);
     } catch (_) {
+      _examsCache = [];
       return [];
     }
   }
@@ -580,7 +664,8 @@ class NightModeBridge {
         return da.compareTo(db);
       });
 
-    final prefs = await SharedPreferences.getInstance();
+    _examsCache = List<ExamItem>.from(sorted);
+    final prefs = await _getPrefs();
     await prefs.setString(_prefsExamsKey, ExamItem.encodeList(sorted));
 
     // Only arm auto-delete when at least one exam is currently in the future.
@@ -588,6 +673,7 @@ class NightModeBridge {
     final now = DateTime.now();
     final hasFutureExam = sorted.any((e) => !e.isFinishedAt(now));
     await prefs.setBool(_prefsExamsAutoDeleteArmedKey, hasFutureExam);
+    _bumpDataVersion();
 
     try {
       await _channel.invokeMethod('syncExams', {
@@ -721,9 +807,15 @@ class NightModeBridge {
   }
 
   static Future<List<DeadlineItem>> loadDeadlines() async {
-    final prefs = await SharedPreferences.getInstance();
+    if (_deadlinesCache != null) {
+      return List<DeadlineItem>.from(_deadlinesCache!);
+    }
+    final prefs = await _getPrefs();
     final raw = prefs.getString(_prefsDeadlinesKey);
-    if (raw == null || raw.isEmpty) return [];
+    if (raw == null || raw.isEmpty) {
+      _deadlinesCache = [];
+      return [];
+    }
     try {
       final list = DeadlineItem.decodeList(raw);
       list.sort((a, b) {
@@ -735,15 +827,29 @@ class NightModeBridge {
         if (db == null) return -1;
         return da.compareTo(db);
       });
-      return list;
+      _deadlinesCache = list;
+      return List<DeadlineItem>.from(list);
     } catch (_) {
+      _deadlinesCache = [];
       return [];
     }
   }
 
   static Future<void> saveDeadlines(List<DeadlineItem> items) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefsDeadlinesKey, DeadlineItem.encodeList(items));
+    final sorted = List<DeadlineItem>.from(items)
+      ..sort((a, b) {
+        if (a.completed != b.completed) return a.completed ? 1 : -1;
+        final da = a.dueDateTime;
+        final db = b.dueDateTime;
+        if (da == null && db == null) return 0;
+        if (da == null) return 1;
+        if (db == null) return -1;
+        return da.compareTo(db);
+      });
+    _deadlinesCache = sorted;
+    final prefs = await _getPrefs();
+    await prefs.setString(_prefsDeadlinesKey, DeadlineItem.encodeList(sorted));
+    _bumpDataVersion();
   }
 
   static Future<String> exportBackupJson() async {
