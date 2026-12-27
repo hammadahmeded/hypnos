@@ -66,6 +66,8 @@ object NightModeStorage {
     private const val KEY_CLASS_REQ_CODES = "class_req_codes"
     private const val KEY_PENDING_EXAM_SWITCH = "pending_exam_profile_switch"
     private const val KEY_LAST_AUTO_SWITCH_EXAM_DATE = "last_auto_switch_exam_date"
+    private const val KEY_THEME_MODE = "theme_mode"
+    private const val KEY_ACCENT_THEME = "accent_theme"
 
     private fun prefs(context: Context): SharedPreferences {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -211,6 +213,12 @@ object NightModeStorage {
             .apply()
     }
 
+    fun getThemeMode(context: Context): String =
+        prefs(context).getString(KEY_THEME_MODE, "obsidianLime") ?: "obsidianLime"
+
+    fun getAccentTheme(context: Context): String =
+        prefs(context).getString(KEY_ACCENT_THEME, "electricLime") ?: "electricLime"
+
     fun getMuteClassesUntilMillis(context: Context): Long =
         prefs(context).getLong(KEY_MUTE_CLASSES_UNTIL, 0L)
 
@@ -248,7 +256,9 @@ object NightModeStorage {
         examWeekPause: Boolean = false,
         windDownMediaPause: Boolean = false,
         roommateSafeAlarm: Boolean = false,
-        roommateSafeGraceSeconds: Int = 45
+        roommateSafeGraceSeconds: Int = 45,
+        themeMode: String = "obsidianLime",
+        accentTheme: String = "electricLime"
     ) {
         prefs(context).edit()
             .putBoolean(KEY_ENABLED, enabled)
@@ -280,6 +290,8 @@ object NightModeStorage {
             .putBoolean(KEY_WIND_DOWN_MEDIA, windDownMediaPause)
             .putBoolean(KEY_ROOMMATE_SAFE_ALARM, roommateSafeAlarm)
             .putInt(KEY_ROOMMATE_SAFE_GRACE_SEC, roommateSafeGraceSeconds.coerceIn(15, 120))
+            .putString(KEY_THEME_MODE, themeMode)
+            .putString(KEY_ACCENT_THEME, accentTheme)
             .apply()
     }
 

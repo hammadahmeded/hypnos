@@ -39,6 +39,15 @@ class HypnosCompactWidgetProvider : AppWidgetProvider() {
             widgetId: Int
         ) {
             val views = RemoteViews(context.packageName, R.layout.hypnos_widget_compact)
+            val palette = WidgetThemeHelper.resolve(context)
+            views.setInt(R.id.compact_widget_root, "setBackgroundResource", palette.backgroundRes)
+            views.setTextColor(R.id.compact_brand, palette.accentColor)
+            views.setTextColor(R.id.compact_time, palette.accentColor)
+            views.setTextColor(R.id.compact_badge, palette.secondaryColor)
+            views.setInt(R.id.compact_btn_dnd, "setBackgroundResource", palette.secondaryPillRes)
+            views.setTextColor(R.id.compact_btn_dnd, palette.secondaryColor)
+            views.setInt(R.id.compact_btn_nap, "setBackgroundResource", palette.accentPillRes)
+            views.setTextColor(R.id.compact_btn_nap, palette.accentColor)
 
             val launchIntent = Intent(context, MainActivity::class.java)
             val launchPi = PendingIntent.getActivity(

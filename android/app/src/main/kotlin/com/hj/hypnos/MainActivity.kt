@@ -183,6 +183,8 @@ class MainActivity : FlutterActivity() {
                         val windDownMediaPause = call.argument<Boolean>("windDownMediaPause") ?: false
                         val roommateSafeAlarm = call.argument<Boolean>("roommateSafeAlarm") ?: false
                         val roommateSafeGraceSeconds = call.argument<Int>("roommateSafeGraceSeconds") ?: 45
+                        val themeMode = call.argument<String>("themeMode") ?: "obsidianLime"
+                        val accentTheme = call.argument<String>("accentTheme") ?: "electricLime"
 
                         NightModeStorage.saveSchedule(
                             this@MainActivity,
@@ -214,7 +216,9 @@ class MainActivity : FlutterActivity() {
                             examWeekPause,
                             windDownMediaPause,
                             roommateSafeAlarm,
-                            roommateSafeGraceSeconds
+                            roommateSafeGraceSeconds,
+                            themeMode,
+                            accentTheme
                         )
                         if (!enabled) {
                             DndController.disableBedtimeDnd(this@MainActivity)

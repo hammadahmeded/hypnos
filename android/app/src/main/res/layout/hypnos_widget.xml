@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="15dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -14,10 +14,11 @@
         android:orientation="horizontal">
 
         <TextView
+            android:id="@+id/widget_brand"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:letterSpacing="0.12"
+            android:letterSpacing="0.14"
             android:text="HYPNOS"
             android:textColor="#D4F440"
             android:textSize="11sp"
@@ -27,21 +28,26 @@
             android:id="@+id/widget_bedtime_status"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/widget_pill_glass"
+            android:paddingLeft="9dp"
+            android:paddingTop="3dp"
+            android:paddingRight="9dp"
+            android:paddingBottom="3dp"
             android:text="Bedtime 23:00"
-            android:textColor="#5B9EFF"
-            android:textSize="11sp"
+            android:textColor="#4CA7F8"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_btn_dnd"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="#252915"
-            android:paddingLeft="8dp"
-            android:paddingTop="3dp"
-            android:paddingRight="8dp"
-            android:paddingBottom="3dp"
+            android:background="@drawable/widget_pill_lime"
+            android:paddingLeft="11dp"
+            android:paddingTop="4dp"
+            android:paddingRight="11dp"
+            android:paddingBottom="4dp"
             android:text="DND"
             android:textColor="#D4F440"
             android:textSize="10sp"
@@ -52,12 +58,12 @@
         android:id="@+id/widget_class_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="9dp"
         android:ellipsize="end"
         android:maxLines="2"
         android:text="Hypnos"
-        android:textColor="#F2F3F5"
-        android:textSize="14sp"
+        android:textColor="#F5F6FA"
+        android:textSize="14.5sp"
         android:textStyle="bold" />
 
     <TextView
@@ -68,7 +74,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="Tap to view schedule"
-        android:textColor="#9AA0A6"
+        android:textColor="#9EA3B2"
         android:textSize="12sp" />
 
 </LinearLayout>

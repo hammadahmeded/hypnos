@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="13dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -14,10 +14,11 @@
         android:orientation="horizontal">
 
         <TextView
+            android:id="@+id/compact_brand"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:letterSpacing="0.12"
+            android:letterSpacing="0.14"
             android:text="HYPNOS"
             android:textColor="#D4F440"
             android:textSize="10sp"
@@ -27,9 +28,14 @@
             android:id="@+id/compact_badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:background="@drawable/widget_pill_glass"
+            android:paddingLeft="8dp"
+            android:paddingTop="2dp"
+            android:paddingRight="8dp"
+            android:paddingBottom="2dp"
             android:text="NEXT"
-            android:textColor="#5B9EFF"
-            android:textSize="10sp"
+            android:textColor="#4CA7F8"
+            android:textSize="9.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -37,12 +43,12 @@
         android:id="@+id/compact_title"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="7dp"
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="3"
         android:text="Hypnos"
-        android:textColor="#F2F3F5"
+        android:textColor="#F5F6FA"
         android:textSize="13sp"
         android:textStyle="bold" />
 
@@ -66,13 +72,13 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="Tap to open"
-        android:textColor="#9AA0A6"
+        android:textColor="#9EA3B2"
         android:textSize="11sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="7dp"
         android:orientation="horizontal">
 
         <TextView
@@ -81,12 +87,12 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="4dp"
             android:layout_weight="1"
-            android:background="#172233"
+            android:background="@drawable/widget_pill_cyan"
             android:gravity="center"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
+            android:paddingTop="5dp"
+            android:paddingBottom="5dp"
             android:text="DND"
-            android:textColor="#5B9EFF"
+            android:textColor="#4CA7F8"
             android:textSize="10sp"
             android:textStyle="bold" />
 
@@ -96,10 +102,10 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
             android:layout_weight="1"
-            android:background="#252915"
+            android:background="@drawable/widget_pill_lime"
             android:gravity="center"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
+            android:paddingTop="5dp"
+            android:paddingBottom="5dp"
             android:text="20m Nap"
             android:textColor="#D4F440"
             android:textSize="10sp"

@@ -46,6 +46,20 @@ class HypnosTimelineWidgetProvider : AppWidgetProvider() {
             widgetId: Int
         ) {
             val views = RemoteViews(context.packageName, R.layout.hypnos_widget_timeline)
+            val palette = WidgetThemeHelper.resolve(context)
+            views.setInt(R.id.timeline_widget_root, "setBackgroundResource", palette.backgroundRes)
+            views.setTextColor(R.id.timeline_header_title, palette.accentColor)
+            views.setTextColor(R.id.timeline_btn_prev, palette.accentColor)
+            views.setTextColor(R.id.timeline_btn_next, palette.accentColor)
+            views.setTextColor(R.id.timeline_header_status, palette.secondaryColor)
+            views.setTextColor(R.id.timeline_time_1, palette.accentColor)
+            views.setTextColor(R.id.timeline_time_2, palette.accentColor)
+            views.setTextColor(R.id.timeline_time_3, palette.accentColor)
+            views.setTextColor(R.id.timeline_badge_1, palette.secondaryColor)
+            views.setInt(R.id.timeline_btn_dnd, "setBackgroundResource", palette.secondaryPillRes)
+            views.setTextColor(R.id.timeline_btn_dnd, palette.secondaryColor)
+            views.setInt(R.id.timeline_btn_nap, "setBackgroundResource", palette.accentPillRes)
+            views.setTextColor(R.id.timeline_btn_nap, palette.accentColor)
 
             val launchIntent = Intent(context, MainActivity::class.java)
             val launchPi = PendingIntent.getActivity(
