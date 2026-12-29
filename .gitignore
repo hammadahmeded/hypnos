@@ -56,3 +56,5 @@ android/key.properties
 *.keystore
 
 
+
+releases/*.zip

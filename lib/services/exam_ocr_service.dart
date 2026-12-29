@@ -25,19 +25,41 @@ class ExamOcrService {
     r'\b(\d{1,4})[/\-](\d{1,2})[/\-](\d{2,4})\b',
   );
 
+  // Matches "31 Dec 2026", "04 Jan 2027 (Mon)", "08 Jan 2027 (Fri)", "31-Dec-26"
+  static final _namedMonthDateRegex = RegExp(
+    r'\b(\d{1,2})[\s\-/]+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*[\s,\-/]+(\d{2,4})\b',
+    caseSensitive: false,
+  );
+
+  static const _monthMap = <String, int>{
+    'jan': 1,
+    'feb': 2,
+    'mar': 3,
+    'apr': 4,
+    'may': 5,
+    'jun': 6,
+    'jul': 7,
+    'aug': 8,
+    'sep': 9,
+    'sept': 9,
+    'oct': 10,
+    'nov': 11,
+    'dec': 12,
+  };
+
   // Matches "02:15 PM", "09:15 AM", "14:15", "9:15"
   static final _timeRegex = RegExp(
     r'\b(\d{1,2})\s*[:.]\s*(\d{2})\s*(am|pm)?\b',
     caseSensitive: false,
   );
 
-  // Matches Admit Card seat numbers like "C-1", "F-5", "A-4", "B-12"
+  // Matches Admit Card seat numbers like "C-1", "F-5", "A-4", "B-6", "H-3"
   static final _seatNoRegex = RegExp(
     r'\b([A-Z]{1,2}\s*-\s*\d{1,3})\b',
     caseSensitive: false,
   );
 
-  // Matches Admit Card room codes like "G10", "F01", "G02", "B25", "Lab-10", "F-02"
+  // Matches Admit Card room codes like "F03", "G04", "F07", "G09", "G10", "B25", "Lab-10"
   static final _roomCodeRegex = RegExp(
     r'\b([A-Z]{1,3}\d{1,3}|Lab[-\s]?\d+|CR[-\s]?\d+)\b',
     caseSensitive: false,
@@ -49,6 +71,11 @@ class ExamOcrService {
   );
 
   static final _serialPrefixRegex = RegExp(r'^\d{1,2}\.?\s+');
+
+  static final _parenWeekdayRegex = RegExp(
+    r'\(\s*(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)\s*\)',
+    caseSensitive: false,
+  );
 
   /// Scans an exam Admit Card image offline and extracts:
   /// Title, Date, Time, Room, and Seat No.
@@ -106,15 +133,20 @@ class ExamOcrService {
           lower.contains('midterm examination') ||
           lower.contains('final examination') ||
           lower.contains('terminal examination') ||
+          lower.contains('seating information') ||
+          lower.contains('seating plan') ||
           lower.contains('seat no')) {
         admitSignals += 2;
       } else if (lower.contains('course title') ||
           lower.contains('course code') ||
+          lower.contains('invigilator') ||
           lower.contains('examination hall')) {
         admitSignals += 1;
       }
 
-      if (lower.startsWith('printed on')) continue;
+      if (lower.contains('printed on') || lower.contains('system generated')) {
+        continue;
+      }
 
       if (parseDateString(l.text) != null) {
         dateCount++;
@@ -150,15 +182,18 @@ class ExamOcrService {
       if (l.box.right > maxRight) maxRight = l.box.right;
     }
 
-    // 1. Locate table header columns:
-    // S.# | Course Code | Course Title | Date | Time | Room | Seat No
+    // 1. Locate table header columns (supports both single-line Midterm headers
+    // and 2-line wrapped Terminal Admit Card headers):
+    // S.# | Course Code | Course Title | Date | Time | Room | Seat No | Invigilator's Sign
     ExamOcrLine? headerCode;
     ExamOcrLine? headerTitle;
     ExamOcrLine? headerDate;
     ExamOcrLine? headerTime;
     ExamOcrLine? headerRoom;
     ExamOcrLine? headerSeat;
+    ExamOcrLine? headerSign;
 
+    // First pass: find the anchor header row using unmistakable headers
     for (final l in lines) {
       final norm = l.text.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
       if (headerCode == null && (norm == 'coursecode' || norm == 'courseno')) {
@@ -170,10 +205,56 @@ class ExamOcrService {
         headerDate = l;
       } else if (headerTime == null && (norm == 'time' || norm == 'examtime')) {
         headerTime = l;
-      } else if (headerRoom == null && (norm == 'room' || norm == 'venue' || norm == 'hall')) {
+      } else if (headerRoom == null &&
+          (norm == 'room' || norm == 'venue' || norm == 'hall')) {
         headerRoom = l;
       } else if (headerSeat == null && (norm == 'seatno' || norm == 'seat')) {
         headerSeat = l;
+      } else if (headerSign == null &&
+          (norm.contains('invigilator') || norm == 'sign')) {
+        headerSign = l;
+      }
+    }
+
+    // Second pass: handle 2-line wrapped "Course / Code" and "Seat / No" headers
+    // near the detected header band Y.
+    final seedHeaders = [
+      headerTitle,
+      headerDate,
+      headerTime,
+      headerRoom,
+      headerSeat,
+      headerSign,
+    ].whereType<ExamOcrLine>().toList();
+
+    double headerBandY = seedHeaders.isNotEmpty
+        ? seedHeaders
+                .map((h) => h.box.center.dy)
+                .reduce((a, b) => a + b) /
+            seedHeaders.length
+        : 0;
+    double headerBandTol = seedHeaders.isNotEmpty
+        ? (seedHeaders
+                    .map((h) => h.box.height)
+                    .reduce((a, b) => a > b ? a : b) *
+                2.8)
+            .clamp(28.0, 90.0)
+        : 0;
+
+    final extraHeaderLines = <ExamOcrLine>[];
+    if (seedHeaders.isNotEmpty) {
+      for (final l in lines) {
+        if ((l.box.center.dy - headerBandY).abs() > headerBandTol) continue;
+        final norm = l.text.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+        if (headerCode == null && (norm == 'course' || norm == 'code')) {
+          headerCode = l;
+          extraHeaderLines.add(l);
+        } else if (norm == 'code' ||
+            norm == 'no' ||
+            norm == 'sign' ||
+            norm == 's') {
+          extraHeaderLines.add(l);
+        }
       }
     }
 
@@ -184,6 +265,8 @@ class ExamOcrService {
       headerTime,
       headerRoom,
       headerSeat,
+      headerSign,
+      ...extraHeaderLines,
     ].whereType<ExamOcrLine>().toList();
 
     double tableTopY = 0;
@@ -193,13 +276,17 @@ class ExamOcrService {
           .reduce((a, b) => a > b ? a : b);
     }
 
-    // 2. Locate footer boundary below the table ("Note:", "Printed On", "Instructions")
+    // 2. Locate footer boundary below the table
+    // ("SEATING:", "Note:", "Printed On", "System generated", "Instructions")
     double tableBottomY = double.infinity;
     for (final l in lines) {
       if (l.box.center.dy <= tableTopY + 5) continue;
       final lower = l.text.trim().toLowerCase();
-      if (lower.startsWith('note:') ||
+      if (lower.startsWith('seating:') ||
+          lower.contains('column a starts') ||
+          lower.startsWith('note:') ||
           lower.startsWith('printed on') ||
+          lower.startsWith('system generated') ||
           lower.startsWith('instructions')) {
         if (l.box.top < tableBottomY) {
           tableBottomY = l.box.top;
@@ -217,8 +304,8 @@ class ExamOcrService {
     final dateAnchors = <_DateAnchor>[];
     for (final l in tableLines) {
       if (headerDate != null) {
-        final dx = (l.box.left - headerDate.box.left).abs();
-        if (dx > maxRight * 0.22 && l.box.right < headerDate.box.left) {
+        final dx = (l.box.center.dx - headerDate.box.center.dx).abs();
+        if (dx > maxRight * 0.20) {
           continue;
         }
       }
@@ -256,12 +343,13 @@ class ExamOcrService {
           ? (tableTopY > 0 ? tableTopY : curY - medianGap * 0.55)
           : (dateAnchors[i - 1].line.box.center.dy + curY) / 2;
       final bottomY = i == dateAnchors.length - 1
-          ? curY + medianGap * 0.6
+          ? curY + medianGap * 0.65
           : (curY + dateAnchors[i + 1].line.box.center.dy) / 2;
       rowBands.add(_RowBand(anchor: dateAnchors[i], topY: topY, bottomY: bottomY));
     }
 
-    // 5. Build horizontal column ranges from detected headers
+    // 5. Build horizontal column ranges using header midpoints + actual date anchor left edge
+    // so both center-aligned Terminal Admit Card headers and left-aligned Midterm headers work cleanly.
     final colHeaders = <_NamedCol>[
       if (headerCode != null) _NamedCol('code', headerCode.box.left, headerCode.box.right),
       if (headerTitle != null) _NamedCol('title', headerTitle.box.left, headerTitle.box.right),
@@ -269,7 +357,12 @@ class ExamOcrService {
       if (headerTime != null) _NamedCol('time', headerTime.box.left, headerTime.box.right),
       if (headerRoom != null) _NamedCol('room', headerRoom.box.left, headerRoom.box.right),
       if (headerSeat != null) _NamedCol('seat', headerSeat.box.left, headerSeat.box.right),
-    ]..sort((a, b) => a.left.compareTo(b.left));
+      if (headerSign != null) _NamedCol('sign', headerSign.box.left, headerSign.box.right),
+    ]..sort((a, b) => a.centerX.compareTo(b.centerX));
+
+    final minDateLeft = dateAnchors
+        .map((a) => a.line.box.left)
+        .reduce((a, b) => a < b ? a : b);
 
     _ColRange? titleRange;
     _ColRange? timeRange;
@@ -279,12 +372,22 @@ class ExamOcrService {
     if (colHeaders.length >= 3) {
       for (int i = 0; i < colHeaders.length; i++) {
         final col = colHeaders[i];
-        final double colLeft = i == 0
-            ? (col.left - maxRight * 0.015).clamp(0, maxRight)
-            : (col.left - maxRight * 0.015).clamp(colHeaders[i - 1].right, col.left);
-        final double colRight = i == colHeaders.length - 1
+        double colLeft = i == 0
+            ? (col.left - maxRight * 0.02).clamp(0, maxRight)
+            : (colHeaders[i - 1].centerX + col.centerX) / 2;
+        double colRight = i == colHeaders.length - 1
             ? maxRight
-            : (colHeaders[i + 1].left - maxRight * 0.01).clamp(col.right, maxRight);
+            : (col.centerX + colHeaders[i + 1].centerX) / 2;
+
+        // Title column spans wide between Course Code right edge and Date left edge
+        if (col.name == 'title') {
+          if (headerCode != null) {
+            colLeft = (headerCode.box.right + maxRight * 0.008)
+                .clamp(0, col.left);
+          }
+          colRight = (minDateLeft - maxRight * 0.006).clamp(col.right, maxRight);
+        }
+
         final range = _ColRange(colLeft, colRight);
         switch (col.name) {
           case 'title':
@@ -429,16 +532,18 @@ class ExamOcrService {
         title = candidates.map((l) => l.text.trim()).join(' ').trim();
       }
       if (title.isEmpty) {
-        final dateMatchInRow = _numericDateRegex.firstMatch(fullRowText);
+        final dateMatchInRow = _numericDateRegex.firstMatch(fullRowText) ??
+            _namedMonthDateRegex.firstMatch(fullRowText);
         if (dateMatchInRow != null && dateMatchInRow.start > 0) {
           title = fullRowText.substring(0, dateMatchInRow.start).trim();
         }
       }
 
-      // Clean any accidentally merged serial number or course code from title
+      // Clean any accidentally merged serial number, course code, or "(Thu)" tag from title
       title = title
           .replaceFirst(_serialPrefixRegex, '')
           .replaceAll(_courseCodeRegex, '')
+          .replaceAll(_parenWeekdayRegex, '')
           .replaceAll(RegExp(r'\s+'), ' ')
           .trim();
 
@@ -471,9 +576,28 @@ class ExamOcrService {
     return ExamScanResult(exams: results);
   }
 
-  /// Parses dates like "13/04/2026 Mon", "14/04/2026", "2026-04-13" into "YYYY-MM-DD".
+  /// Parses dates like "31 Dec 2026 (Thu)", "04 Jan 2027", "13/04/2026 Mon",
+  /// "14/04/2026", "2026-04-13" into "YYYY-MM-DD".
   static String? parseDateString(String raw) {
-    final m = _numericDateRegex.firstMatch(raw.trim());
+    final trimmed = raw.trim();
+
+    final nm = _namedMonthDateRegex.firstMatch(trimmed);
+    if (nm != null) {
+      final day = int.tryParse(nm.group(1)!);
+      final monKey = nm.group(2)!.toLowerCase();
+      final mon = _monthMap[monKey.length >= 4 && monKey.startsWith('sept')
+          ? 'sept'
+          : monKey.substring(0, 3)];
+      final rawYear = int.tryParse(nm.group(3)!);
+      if (day != null && mon != null && rawYear != null) {
+        final year = rawYear < 100 ? 2000 + rawYear : rawYear;
+        if (day >= 1 && day <= 31 && year >= 2000 && year <= 2100) {
+          return '${year.toString().padLeft(4, '0')}-${mon.toString().padLeft(2, '0')}-${day.toString().padLeft(2, '0')}';
+        }
+      }
+    }
+
+    final m = _numericDateRegex.firstMatch(trimmed);
     if (m == null) return null;
     final p1 = int.tryParse(m.group(1)!);
     final p2 = int.tryParse(m.group(2)!);
@@ -531,6 +655,8 @@ class _NamedCol {
   final String name;
   final double left;
   final double right;
+
+  double get centerX => (left + right) / 2;
 
   const _NamedCol(this.name, this.left, this.right);
 }
